@@ -377,7 +377,7 @@ function accountHtml(){const u=SES.user;
 <div class="fld"><label for="pNew">Naya (6+)</label><input type="password" id="pNew" autocomplete="new-password"></div></div>
 <button class="btnP" id="pSave">Password badlo</button>
 <div class="grp" style="margin-top:20px"><button class="row act red" id="logoutBtn">Logout</button></div>
-<p class="note" style="text-align:center">Broasté Closing · v9</p>`}
+<p class="note" style="text-align:center">Broasté Closing · v10</p>`}
 async function loadUsers(){try{USERS=await rpc('list_users',{p_token:T()})||[];if(TAB==='admin'&&ASEG==='staff')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 async function loadLog(){try{LOG=await rpc('get_activity',{p_token:T(),p_limit:150})||[];if(TAB==='admin'&&ASEG==='activity')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 function userSheet(id){
@@ -459,6 +459,29 @@ document.addEventListener('change',e=>{if(e.target.id==='rs')restore(e.target);i
  document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#todayCard'))mv(e)},{passive:true});
  document.addEventListener('pointerup',out,{passive:true});document.addEventListener('pointercancel',out,{passive:true});
  document.addEventListener('pointerout',e=>{if(e.target.closest&&e.target.closest('#todayCard')&&!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('#todayCard')))out()},{passive:true});
+})();
+
+/* ---------- depth: reveal + tilt on every card ---------- */
+(()=>{
+ const RM=matchMedia('(prefers-reduced-motion:reduce)');
+ const SEL='.grp,.wg>div,.kpi2>div,.scan button,.mp';
+ const io=('IntersectionObserver' in window)?new IntersectionObserver(es=>{let k=0;for(const e of es)if(e.isIntersecting){const t=e.target;t.style.setProperty('--d',(Math.min(k++,6)*0.05)+'s');t.classList.add('in');io.unobserve(t)}},{rootMargin:'0px 0px -6% 0px'}):null;
+ const prep=root=>{if(!root||!root.querySelectorAll)return;const list=[...(root.matches&&root.matches(SEL)?[root]:[]),...root.querySelectorAll(SEL)];
+  for(const c of list){if(c.dataset.c3)continue;c.dataset.c3=1;c.classList.add('c3');
+   if(!c.querySelector(':scope>.gl')){const g=document.createElement('i');g.className='gl';g.setAttribute('aria-hidden','true');c.prepend(g)}
+   if(io&&!RM.matches&&!c.closest('.sheet')){c.classList.add('rv');io.observe(c)}}};
+ new MutationObserver(ms=>{for(const m of ms)for(const x of m.addedNodes)if(x.nodeType===1)prep(x)}).observe(document.body,{childList:true,subtree:true});
+ document.addEventListener('DOMContentLoaded',()=>prep(document.body));prep(document.body);
+ /* re-play reveal on tab change */
+ document.addEventListener('click',e=>{if(e.target.closest('[data-tab]'))setTimeout(()=>{if(!io||RM.matches)return;document.querySelectorAll('main section:not([hidden]) .c3').forEach(c=>{c.classList.remove('in');c.classList.add('rv');io.observe(c)})},0)},true);
+ let cur=null,raf;
+ const tiltable=c=>c&&!c.querySelector('input,select,textarea')&&!c.closest('.sheet');
+ const move=e=>{if(RM.matches)return;const c=e.target.closest&&e.target.closest('.c3');if(c!==cur&&cur)reset(cur);if(!tiltable(c))return;cur=c;
+  const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height,amp=Math.max(2,Math.min(7,320/r.width*3));
+  cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{c.classList.add('tl');c.style.setProperty('--rx',((.5-y)*amp)+'deg');c.style.setProperty('--ry',((x-.5)*amp)+'deg');c.style.setProperty('--gx',x*100+'%');c.style.setProperty('--gy',y*100+'%')})};
+ const reset=c=>{if(!c)return;c.classList.remove('tl');c.style.setProperty('--rx','0deg');c.style.setProperty('--ry','0deg')};
+ document.addEventListener('pointermove',move,{passive:true});document.addEventListener('pointerdown',move,{passive:true});
+ const end=()=>{reset(cur);cur=null};document.addEventListener('pointerup',end,{passive:true});document.addEventListener('pointercancel',end,{passive:true});document.addEventListener('scroll',end,{passive:true});
 })();
 
 /* ---------- theme ---------- */
