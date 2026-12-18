@@ -35,7 +35,7 @@ const wd=s=>pd(s).toLocaleDateString('en-GB',{weekday:'long'});
 const n=x=>Math.round(x||0).toLocaleString('en-PK');
 const num=s=>{s=String(s||'').replace(/,/g,'');let t=0;for(const m of s.matchAll(/([+-]?)(\d+(?:\.\d+)?)/g))t+=(m[1]==='-'?-1:1)*parseFloat(m[2]);return t};
 const blank=()=>{const o={};for(const r of ROWS)o[r.k]=[];return o};
-const clean=o=>{o=o||{};const x=blank();for(const r of ROWS){const v=o[r.k];if(Array.isArray(v))x[r.k]=v.filter(i=>i&&+i.a).map(i=>({d:String(i.d||''),a:+i.a}));else if(v&&num(v))x[r.k]=[{d:'',a:num(v)}]}return x};
+const clean=o=>{o=o||{};const x=blank();if(o.by)x.by=String(o.by).slice(0,40);for(const r of ROWS){const v=o[r.k];if(Array.isArray(v))x[r.k]=v.filter(i=>i&&+i.a).map(i=>({d:String(i.d||''),a:+i.a}));else if(v&&num(v))x[r.k]=[{d:'',a:num(v)}]}return x};
 const isEmpty=d=>ROWS.every(r=>!(d[r.k]||[]).length);
 const sum=a=>(a||[]).reduce((t,i)=>t+(+i.a||0),0);
 function calc(D){const v={};for(const r of ROWS)v[r.k]=sum(D[r.k]);v.net=v.gross-v.fp-v.online-v.dc-v.exp+v.yest+v.other;return v}
@@ -52,6 +52,7 @@ function report(date,D){
   if(s.showDesc&&it.some(i=>i.d))for(const i of it)out.push(`   • ${i.d||'—'}: ${n(i.a)}`);
  }
  out.push('','*Net Cash in Hand: Rs. '+n(v.net)+'*');
+ if(D.by)out.push('Closed by: '+D.by);
  return out.join('\n');
 }
 const waLink=(d,D)=>'https://wa.me/?text='+encodeURIComponent(report(d,D));
@@ -210,7 +211,7 @@ function renderHome(){
  $('hello').innerHTML=`${greet}, ${esc((u.name||u.username).split(' ')[0])}<small>${fmtDate(td)} · ${wd(td)}</small>`;
  const D=clean(dataOf(td)),v=calc(D),started=!isEmpty(D),lk=C.closings[td]&&C.closings[td].locked;
  $('todayCard').innerHTML=`<div class="glare"></div><div class="coin" aria-hidden="true"><i>B</i><i>Rs</i></div><div class="tl"><span>AAJ KI CLOSING</span><span class="st ${lk?'lk':started?'':'no'}"><i></i>${lk?'Locked':started?'Jaari hai':'Shuru nahi hui'}</span></div>
-<div class="big" id="heroNet">Rs. 0</div><div class="sm">Gross ${n(v.gross)} · Kharcha ${n(v.exp)} · Foodpanda ${n(v.fp)}</div>
+<div class="big" id="heroNet">Rs. 0</div><div class="sm">Gross ${n(v.gross)} · Kharcha ${n(v.exp)} · Foodpanda ${n(v.fp)}</div>${D.by?`<div class="sm" style="margin-top:4px">Closed by: <b data-nt>${esc(D.by)}</b></div>`:''}
 <button data-go="${td}">${started?'Closing jaari rakho →':'Aaj ki closing shuru karo →'}</button>`;
  {const hn=$('heroNet');CU.set(hn,0);countTo(hn,v.net,'Rs. ')}
  const ds=allDates(),net=d=>calc(clean(dataOf(d))).net;
@@ -235,7 +236,7 @@ function renderHome(){
  $('homeList').innerHTML=last.length?last.map(rowHtml).join(''):'<div class="empty">Abhi koi closing nahi.</div>';
 }
 function rowHtml(d){const v=calc(clean(dataOf(d))),c=C.closings[d]||{};
- return `<button class="row day chev" data-open="${d}"><span class="t"><span class="dt">${fmtDate(d)}${c.locked?' 🔒':''}${OUT[d]?' <span class="tag">upload baqi</span>':''}</span><span class="s">${wd(d)} · Sale ${n(v.gross)}${c.updated_by?' · '+esc(c.updated_by):''}</span></span><b class="${v.net<0?'neg':''}">${n(v.net)}</b></button>`}
+ return `<button class="row day chev" data-open="${d}"><span class="t"><span class="dt">${fmtDate(d)}${c.locked?' 🔒':''}${OUT[d]?' <span class="tag">upload baqi</span>':''}</span><span class="s">${wd(d)} · Sale ${n(v.gross)}${(clean(dataOf(d)).by||c.updated_by)?' · '+esc(clean(dataOf(d)).by||c.updated_by):''}</span></span><b class="${v.net<0?'neg':''}">${n(v.net)}</b></button>`}
 
 /* ---------- CLOSING ---------- */
 let CUR=null,S=blank(),PREV={},PREVD=null;
@@ -263,6 +264,8 @@ function renderClosing(){
  }
  countTo($('net'),v.net,'Rs. ');$('net').className=v.net<0?'neg':'';
  $('wa').href=waLink(CUR,S);
+ const cb=$('closedBy');if(document.activeElement!==cb)cb.value=S.by||'';cb.disabled=!!lk;
+ const me=SES.user.name||SES.user.username;$('cbMe').textContent=me;$('cbMe').hidden=!!(S.by&&S.by===me)||!!lk;
 }
 function change(){if(lockedNow()){flash(ERR.LOCKED);return}queueSave(CUR,S);renderClosing()}
 document.addEventListener('submit',e=>{
@@ -273,7 +276,11 @@ document.addEventListener('submit',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('ad')){e.preventDefault();e.target.nextElementSibling.focus()}});
 $('date').addEventListener('change',e=>{if(e.target.value){CUR=e.target.value;renderClosing()}});
-$('copy').addEventListener('click',()=>copy(report(CUR,S)));
+$('copy').addEventListener('click',()=>{if(!needBy())copy(report(CUR,S))});
+function needBy(){if(S.by&&S.by.trim())return false;flash('Pehle apna naam likhein (Closed by)');const c=$('closedBy');c.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>c.focus(),350);c.parentElement.classList.add('shake');setTimeout(()=>c.parentElement.classList.remove('shake'),600);return true}
+$('wa').addEventListener('click',e=>{if(needBy())e.preventDefault()});
+let byT;$('closedBy').addEventListener('input',e=>{if(lockedNow())return;S.by=e.target.value.trim();clearTimeout(byT);byT=setTimeout(()=>{queueSave(CUR,S);$('wa').href=waLink(CUR,S)},500)});
+$('cbMe').addEventListener('click',()=>{if(lockedNow())return;S.by=SES.user.name||SES.user.username;queueSave(CUR,S);renderClosing()});
 
 /* ---------- REPORTS ---------- */
 const MN=d=>pd(d).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
@@ -328,8 +335,8 @@ const shiftMon=k=>{const[y,m]=MON.split('-').map(Number);const d=new Date(y,m-1+
 $('mPrev').addEventListener('click',()=>shiftMon(-1));$('mNext').addEventListener('click',()=>shiftMon(1));
 function csv(){
  const ds=allDates().filter(d=>d.startsWith(MON)).sort(),q=s=>'"'+String(s).replace(/"/g,'""')+'"';
- const L=[['Date',...ROWS.map(r=>r.t),'Net Cash in Hand','Details'].map(q).join(',')];
- for(const d of ds){const D=clean(dataOf(d)),v=calc(D);L.push([d,...ROWS.map(r=>v[r.k]),v.net,ROWS.flatMap(r=>D[r.k].filter(i=>i.d).map(i=>r.t+': '+i.d+' '+i.a)).join('; ')].map(q).join(','))}
+ const L=[['Date',...ROWS.map(r=>r.t),'Net Cash in Hand','Closed by','Details'].map(q).join(',')];
+ for(const d of ds){const D=clean(dataOf(d)),v=calc(D);L.push([d,...ROWS.map(r=>v[r.k]),v.net,D.by||'',ROWS.flatMap(r=>D[r.k].filter(i=>i.d).map(i=>r.t+': '+i.d+' '+i.a)).join('; ')].map(q).join(','))}
  download('broaste-'+MON+'.csv','\ufeff'+L.join('\n'),'text/csv');
 }
 
@@ -383,7 +390,7 @@ function accountHtml(){const u=SES.user;
 <div class="fld"><label for="pNew">Naya (6+)</label><input type="password" id="pNew" autocomplete="new-password"></div></div>
 <button class="btnP" id="pSave">Password badlo</button>
 <div class="grp" style="margin-top:20px"><button class="row act red" id="logoutBtn">Logout</button></div>
-<p class="note" style="text-align:center">Broasté Closing · v12</p>`}
+<p class="note" style="text-align:center">Broasté Closing · v13</p>`}
 async function loadUsers(){try{USERS=await rpc('list_users',{p_token:T()})||[];if(TAB==='admin'&&ASEG==='staff')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 async function loadLog(){try{LOG=await rpc('get_activity',{p_token:T(),p_limit:150})||[];if(TAB==='admin'&&ASEG==='activity')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 function userSheet(id){
@@ -584,7 +591,7 @@ function ocrAdd(){
 boot();
 /* naya version aaya ho to purana cache saaf karke khud reload */
 (async()=>{try{const v=(await (await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();
- if(v&&v!=='12'&&sessionStorage.getItem('brV')!==v){sessionStorage.setItem('brV',v);
+ if(v&&v!=='13'&&sessionStorage.getItem('brV')!==v){sessionStorage.setItem('brV',v);
   if(window.caches)for(const k of await caches.keys())await caches.delete(k);
   if(navigator.serviceWorker)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();
   location.reload()}}catch(e){}})();

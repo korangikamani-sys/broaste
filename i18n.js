@@ -66,7 +66,7 @@ const EN={
 'Slip':'Slip','Payment':'Payment','Nayi closing':'New closing','Login kiya':'Logged in','Ghalat password':'Wrong password','Admin bana':'Admin created',
 'Closing delete':'Closing deleted','Closing lock':'Closing locked','Closing unlock':'Closing unlocked','Settings badli':'Settings changed',
 'Staff badla':'Staff edited','Password badla':'Password changed','Slip/screenshot lagaya':'Slip/screenshot added','Tasveer hatai':'Image removed',
-'Din / Raat':'Day / Night','Naya din':'New day'
+'Din / Raat':'Day / Night','Naya din':'New day','Closing karne wale ka naam':'Name of person doing the closing','WhatsApp ya Copy se pehle naam zaroori hai.':'Name is required before WhatsApp or Copy.','Pehle apna naam likhein (Closed by)':'Enter your name first (Closed by)'
 };
 const RULES=[
  [/^Offline · (\d+) baqi$/,'Offline · $1 pending'],[/^(\d+) upload baqi$/,'$1 to upload'],[/ upload baqi$/,' pending upload'],
