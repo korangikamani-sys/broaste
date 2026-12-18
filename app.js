@@ -1,0 +1,425 @@
+/* Broasté closing app — v6 (login + cloud sync + offline) */
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ROWS=[
+ {k:'gross',t:'Gross Sales',s:'g'},
+ {k:'fp',t:'Foodpanda Sales',s:'m'},
+ {k:'online',t:'Online Transfers',s:'m'},
+ {k:'dc',t:'Delivery Charges',s:'m'},
+ {k:'exp',t:'Daily Expense',s:'m'},
+ {k:'yest',t:'Add Yesterday Cash',s:'p'},
+ {k:'other',t:'Add Other Cash',s:'p'}
+];
+const DEFSET={title:'BROASTÉ – DAILY CLOSING',branch:'',dayStart:6,showDesc:true,staffDays:0,staffEditDays:0,
+ presets:{gross:[],fp:[],online:['Card','Easypaisa','JazzCash','Bank'],dc:['FoodGo'],exp:['Staff','Khana','Bun','Bijli bill','Gas','Rider'],yest:['Rider pending'],other:[]}};
+
+/* ---------- storage ---------- */
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+let SES=load('b6_ses',null);           // {token,user}
+let C=load('b6_cache',{closings:{},settings:{}}); // closings: {date:{data,locked,updated_at,updated_by}}
+let OUT=load('b6_out',{});             // pending saves {date:data}
+const saveC=()=>store('b6_cache',C), saveOut=()=>store('b6_out',OUT);
+const SET=()=>{const s=Object.assign({},DEFSET,C.settings||{});s.presets=Object.assign({},DEFSET.presets,(C.settings||{}).presets||{});return s};
+const isAdmin=()=>SES&&SES.user&&SES.user.role==='admin';
+
+/* ---------- helpers ---------- */
+const pad2=x=>String(x).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const today=()=>{const d=new Date();if(d.getHours()<(+SET().dayStart||0))d.setDate(d.getDate()-1);return ymd(d)};
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,k)=>{const d=pd(s);d.setDate(d.getDate()+k);return ymd(d)};
+const fmtDate=s=>pd(s).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+const wd=s=>pd(s).toLocaleDateString('en-GB',{weekday:'long'});
+const n=x=>Math.round(x||0).toLocaleString('en-PK');
+const num=s=>{s=String(s||'').replace(/,/g,'');let t=0;for(const m of s.matchAll(/([+-]?)(\d+(?:\.\d+)?)/g))t+=(m[1]==='-'?-1:1)*parseFloat(m[2]);return t};
+const blank=()=>{const o={};for(const r of ROWS)o[r.k]=[];return o};
+const clean=o=>{o=o||{};const x=blank();for(const r of ROWS){const v=o[r.k];if(Array.isArray(v))x[r.k]=v.filter(i=>i&&+i.a).map(i=>({d:String(i.d||''),a:+i.a}));else if(v&&num(v))x[r.k]=[{d:'',a:num(v)}]}return x};
+const isEmpty=d=>ROWS.every(r=>!(d[r.k]||[]).length);
+const sum=a=>(a||[]).reduce((t,i)=>t+(+i.a||0),0);
+function calc(D){const v={};for(const r of ROWS)v[r.k]=sum(D[r.k]);v.net=v.gross-v.fp-v.online-v.dc-v.exp+v.yest+v.other;return v}
+const dataOf=d=>OUT[d]||(C.closings[d]&&C.closings[d].data)||null;
+const allDates=()=>[...new Set([...Object.keys(C.closings),...Object.keys(OUT)])].filter(d=>{const x=dataOf(d);return x&&!isEmpty(clean(x))}).sort().reverse();
+function report(date,D){
+ const s=SET(),v=calc(D),out=['*'+s.title+'*'];
+ if(s.branch)out.push(s.branch);
+ out.push('Date: '+fmtDate(date),'');
+ for(const r of ROWS){
+  if(r.k==='yest')out.push('');
+  out.push(`${r.t}: ${r.s==='m'?'('+n(v[r.k])+')':n(v[r.k])}`);
+  const it=D[r.k]||[];
+  if(s.showDesc&&it.some(i=>i.d))for(const i of it)out.push(`   • ${i.d||'—'}: ${n(i.a)}`);
+ }
+ out.push('','*Net Cash in Hand: Rs. '+n(v.net)+'*');
+ return out.join('\n');
+}
+const waLink=(d,D)=>'https://wa.me/?text='+encodeURIComponent(report(d,D));
+const flash=t=>{const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(flash.t);flash.t=setTimeout(()=>m.classList.remove('on'),2000)};
+const copy=async t=>{try{await navigator.clipboard.writeText(t);flash('Copy ho gaya ✓')}catch(e){flash('Copy nahi hua')}};
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+const ERR={WRONG_LOGIN:'Username ya password ghalat hai',TOO_MANY_TRIES:'Bohat ghalat koshishen. 10 minute baad try karein',USER_DISABLED:'Ye account band hai. Admin se baat karein',
+ LOGIN_REQUIRED:'Dobara login karein',ADMIN_ONLY:'Sirf admin ye kar sakta hai',LOCKED:'Ye closing lock hai',TOO_OLD:'Itni purani closing staff nahi badal sakta',
+ PASSWORD_SHORT:'Password kam se kam 6 huroof ka ho',WRONG_PASSWORD:'Purana password ghalat hai',ALREADY_SETUP:'Admin pehle se bana hua hai',SELF_DEMOTE:'Apna admin account band nahi kar sakte',
+ DUP:'Ye username pehle se hai',NET:'Internet nahi hai'};
+const errText=e=>ERR[e]||String(e||'Kuch ghalat hua');
+
+/* ---------- server ---------- */
+async function rpc(fn,args){
+ let r;
+ try{r=await fetch(BR_CFG.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:BR_CFG.key,Authorization:'Bearer '+BR_CFG.key},body:JSON.stringify(args||{})})}
+ catch(e){throw 'NET'}
+ const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+ if(!r.ok){const m=(j&&(j.message||j.hint))||'';const code=Object.keys(ERR).find(k=>m.includes(k))||(j&&j.code==='23505'?'DUP':m||('HTTP '+r.status));throw code}
+ return j;
+}
+const T=()=>SES&&SES.token;
+
+/* ---------- sync ---------- */
+let syncing=false,syncState='ok';
+function setSync(s,txt){syncState=s;const b=$('sync');b.className='sync '+(s==='ok'?'':s);b.querySelector('span').textContent=txt}
+function showSync(){
+ const p=Object.keys(OUT).length;
+ if(!navigator.onLine)setSync('off',p?`Offline · ${p} baqi`:'Offline');
+ else if(syncing)setSync('busy','Sync…');
+ else if(p)setSync('busy',p+' upload baqi');
+ else if(syncState!=='err')setSync('ok','Synced');
+}
+async function sync(full){
+ if(!T()||syncing)return;
+ if(!navigator.onLine){showSync();return}
+ syncing=true;showSync();
+ try{
+  for(const d of Object.keys(OUT)){
+   try{const r=await rpc('save_closing',{p_token:T(),p_day:d,p_data:OUT[d]});
+    C.closings[d]=Object.assign(C.closings[d]||{},{data:OUT[d],updated_at:r.updated_at,updated_by:SES.user.name||SES.user.username});
+    delete OUT[d];
+   }catch(e){if(e==='NET')throw e;if(e==='LOGIN_REQUIRED')throw e;flash(fmtDate(d)+': '+errText(e));delete OUT[d]}
+  }
+  saveOut();
+  if(full!==false){
+   const [list,set]=await Promise.all([rpc('get_closings',{p_token:T()}),rpc('get_settings',{p_token:T()})]);
+   const m={};for(const x of list||[])m[x.date]={data:x.data,locked:x.locked,updated_at:x.updated_at,updated_by:x.updated_by};
+   C.closings=m;C.settings=set||{};C.at=Date.now();
+   try{const me=await rpc('me',{p_token:T()});SES.user=me;store('b6_ses',SES)}catch(e){}
+  }
+  saveC();syncState='ok';
+ }catch(e){
+  if(e==='LOGIN_REQUIRED'){syncing=false;logout(true);flash('Session khatam, dobara login karein');return}
+  if(e!=='NET'){syncState='err';setSync('err','Sync error')}
+ }
+ syncing=false;showSync();
+ if(full!==false)renderAll();
+}
+let tmr;
+function queueSave(d,data){
+ OUT[d]=JSON.parse(JSON.stringify(data));saveOut();
+ C.closings[d]=Object.assign(C.closings[d]||{},{data:OUT[d]});saveC();
+ showSync();clearTimeout(tmr);tmr=setTimeout(()=>sync(false),700);
+}
+addEventListener('online',()=>sync());addEventListener('offline',showSync);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&T()&&Date.now()-(C.at||0)>20000)sync()});
+
+/* ---------- auth ---------- */
+let mode='login';
+async function boot(){
+ if(SES&&SES.token){startApp();sync();return}
+ showAuth('login');
+ try{if(await rpc('needs_setup',{}))showAuth('setup')}catch(e){}
+}
+function showAuth(m){
+ mode=m;$('auth').hidden=false;$('app').hidden=true;
+ const st=m==='setup';
+ $('setupFields').hidden=!st;$('fPass2').hidden=!st;
+ $('authSub').textContent=st?'Pehli dafa · Admin account banayein':'Daily Closing · Staff login';
+ $('authBtn').textContent=st?'Admin account banao':'Login';
+ $('fPass').autocomplete=st?'new-password':'current-password';
+ $('authFoot').textContent=st?'Ye account admin ka hoga. Password yaad rakhein, sirf aap ko pata hoga.':'Account admin banata hai. Password bhool gaye to admin se reset karwayein.';
+ $('authErr').textContent='';
+}
+$('eye').addEventListener('click',()=>{const p=$('fPass');const sh=p.type==='password';p.type=sh?'text':'password';$('fPass2').type=p.type;$('eye').textContent=sh?'Chupao':'Dikhao'});
+$('authForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const u=$('fUser').value.trim().toLowerCase(),p=$('fPass').value;
+ $('authErr').textContent='';
+ if(!/^[a-z0-9._-]{3,30}$/.test(u)){$('authErr').textContent='Username 3+ huroof: a-z, 0-9, . _ -';return}
+ if(mode==='setup'){
+  if(!$('fName').value.trim()){$('authErr').textContent='Apna naam likhein';return}
+  if(p.length<6){$('authErr').textContent=ERR.PASSWORD_SHORT;return}
+  if(p!==$('fPass2').value){$('authErr').textContent='Dono password match nahi karte';return}
+ }
+ $('authBtn').disabled=true;
+ try{
+  const r=mode==='setup'?await rpc('setup_admin',{p_username:u,p_name:$('fName').value.trim(),p_pass:p}):await rpc('login',{p_username:u,p_pass:p});
+  if(r&&r.error)throw r.error;
+  SES={token:r.token,user:r.user};store('b6_ses',SES);
+  $('fPass').value='';$('fPass2').value='';
+  startApp();await sync();
+  if(mode==='setup'&&Object.keys(load('br4_db',{})||{}).length)flash('Purana phone data Admin → Data se upload karein');
+ }catch(x){$('authErr').textContent=errText(x)}
+ $('authBtn').disabled=false;
+});
+async function logout(silent){
+ const t=T();
+ if(Object.keys(OUT).length&&!silent&&navigator.onLine)await sync(false);
+ if(t&&navigator.onLine)rpc('logout',{p_token:t}).catch(()=>{});
+ SES=null;store('b6_ses',null);
+ if(!Object.keys(OUT).length){C={closings:{},settings:C.settings||{}};saveC()}
+ showAuth('login');
+}
+
+/* ---------- tabs ---------- */
+const ICON={
+ home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+ closing:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+ reports:'<path d="M4 6h16M4 12h16M4 18h10"/>',
+ summary:'<path d="M5 20V11M12 20V5M19 20v-7"/>',
+ admin:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'
+};
+let TAB='home';
+function buildTabs(){
+ const t=[['home','Home'],['closing','Closing'],['reports','Reports'],['summary','Summary'],['admin',isAdmin()?'Admin':'Account']];
+ $('tabs').innerHTML=t.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${k===TAB}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${l}</button>`).join('');
+}
+function showTab(t){
+ TAB=t;
+ for(const x of['home','closing','reports','summary','admin'])$('tab-'+x).hidden=x!==t;
+ document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+ renderTab();scrollTo(0,0);
+}
+function renderTab(){({home:renderHome,closing:renderClosing,reports:renderReports,summary:renderSummary,admin:()=>renderAdmin(true)})[TAB]()}
+function renderAll(){buildTabs();renderChips();renderTab()}
+function startApp(){$('auth').hidden=true;$('app').hidden=false;CUR=today();buildClosing();buildTabs();showTab('home');showSync()}
+
+/* ---------- HOME ---------- */
+function renderHome(){
+ const u=SES.user,h=new Date().getHours();
+ const greet=h<12?'Subah bakhair':h<17?'Assalam o Alaikum':'Shaam bakhair';
+ $('hello').innerHTML=`${greet}, ${esc((u.name||u.username).split(' ')[0])}<small>${fmtDate(today())} · ${wd(today())}</small>`;
+ const td=today(),D=clean(dataOf(td)),v=calc(D),started=!isEmpty(D),lk=C.closings[td]&&C.closings[td].locked;
+ $('todayCard').innerHTML=`<div class="tl"><span>AAJ KI CLOSING</span><span>${lk?'🔒 Locked':started?'Jaari hai':'Shuru nahi hui'}</span></div>
+<div class="big">Rs. ${n(v.net)}</div><div class="sm">Gross ${n(v.gross)} · Kharcha ${n(v.exp)} · Foodpanda ${n(v.fp)}</div>
+<button data-go="${td}">${started?'Closing jaari rakho':'Aaj ki closing shuru karo'}</button>`;
+ const ds=allDates(),wk=addDays(td,-6),mo=td.slice(0,7),yd=addDays(td,-1);
+ const tot=f=>ds.filter(f).reduce((t,d)=>t+calc(clean(dataOf(d))).net,0);
+ $('homeKpi').innerHTML=`<div><span>Kal</span><b>${ds.includes(yd)?n(tot(d=>d===yd)):'—'}</b></div><div><span>7 din</span><b>${n(tot(d=>d>=wk&&d<=td))}</b></div><div><span>Is mahine</span><b>${n(tot(d=>d.startsWith(mo)))}</b></div>`;
+ const days=[];for(let i=6;i>=0;i--)days.push(addDays(td,-i));
+ const vals=days.map(d=>dataOf(d)?calc(clean(dataOf(d))).net:0),mx=Math.max(...vals.map(Math.abs),1);
+ $('homeBars').innerHTML=days.map((d,i)=>`<div class="br"><span>${pd(d).toLocaleDateString('en-GB',{weekday:'short'})} ${pd(d).getDate()}</span><span class="tr"><i style="width:${vals[i]?Math.max(2,Math.abs(vals[i])/mx*100):0}%${vals[i]<0?';background:var(--neg)':''}"></i></span><b>${vals[i]?n(vals[i]):'—'}</b></div>`).join('');
+ const last=ds.slice(0,5);
+ $('homeList').innerHTML=last.length?last.map(rowHtml).join(''):'<div class="empty">Abhi koi closing nahi.</div>';
+}
+function rowHtml(d){const v=calc(clean(dataOf(d))),c=C.closings[d]||{};
+ return `<button class="row day chev" data-open="${d}"><span class="t"><span class="dt">${fmtDate(d)}${c.locked?' 🔒':''}${OUT[d]?' <span class="tag">upload baqi</span>':''}</span><span class="s">${wd(d)} · Sale ${n(v.gross)}${c.updated_by?' · '+esc(c.updated_by):''}</span></span><b class="${v.net<0?'neg':''}">${n(v.net)}</b></button>`}
+
+/* ---------- CLOSING ---------- */
+let CUR=null,S=blank();
+function buildClosing(){
+ $('list').innerHTML=ROWS.map(r=>`<section class="grp ${r.s}">
+<div class="hd"><span class="sg">${r.s==='m'?'−':r.s==='p'?'+':'Rs'}</span><span class="t">${r.t}</span><span class="v" id="v_${r.k}">0</span></div>
+<div id="l_${r.k}"></div>
+<form class="add" data-k="${r.k}"><input class="ad" id="d_${r.k}" placeholder="Description" autocomplete="off" enterkeyhint="next"><input class="am" id="a_${r.k}" inputmode="decimal" placeholder="Amount" autocomplete="off" enterkeyhint="done"><button type="submit" aria-label="Add ${r.t}">+</button></form>
+<div class="chips" id="c_${r.k}"></div></section>`).join('');
+ renderChips();
+}
+function renderChips(){const p=SET().presets;for(const r of ROWS){const el=$('c_'+r.k);if(!el)continue;const a=p[r.k]||[];el.innerHTML=a.map(x=>`<button data-chip="${r.k}">${esc(x)}</button>`).join('');el.hidden=!a.length}}
+const lockedNow=()=>!isAdmin()&&C.closings[CUR]&&C.closings[CUR].locked;
+function renderClosing(){
+ S=clean(dataOf(CUR));
+ const v=calc(S),c=C.closings[CUR]||{},lk=lockedNow();
+ $('date').value=CUR;
+ $('cBy').textContent=fmtDate(CUR)+' · '+wd(CUR)+(c.updated_by?' · aakhri badlav: '+c.updated_by:'');
+ $('lockNote').hidden=!lk;$('list').classList.toggle('locked',!!lk);
+ for(const r of ROWS){
+  $('v_'+r.k).textContent=r.s==='m'?'('+n(v[r.k])+')':n(v[r.k]);
+  $('l_'+r.k).innerHTML=S[r.k].map((i,ix)=>`<div class="it"><span class="d">${esc(i.d||'—')}</span><span class="a">${n(i.a)}</span><button class="x" data-k="${r.k}" data-i="${ix}" aria-label="Hatao">×</button></div>`).join('');
+ }
+ $('net').textContent='Rs. '+n(v.net);$('net').className=v.net<0?'neg':'';
+ $('wa').href=waLink(CUR,S);
+}
+function change(){if(lockedNow()){flash(ERR.LOCKED);return}queueSave(CUR,S);renderClosing()}
+document.addEventListener('submit',e=>{
+ const f=e.target.closest('.add');if(!f)return;e.preventDefault();
+ const k=f.dataset.k,a=num($('a_'+k).value);
+ if(!a){$('a_'+k).focus();return}
+ S[k].push({d:$('d_'+k).value.trim(),a});$('a_'+k).value='';$('d_'+k).value='';change();$('d_'+k).focus();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('ad')){e.preventDefault();e.target.nextElementSibling.focus()}});
+$('date').addEventListener('change',e=>{if(e.target.value){CUR=e.target.value;renderClosing()}});
+$('copy').addEventListener('click',()=>copy(report(CUR,S)));
+
+/* ---------- REPORTS ---------- */
+const MN=d=>pd(d).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+function renderReports(){
+ const q=$('q').value.trim().toLowerCase();
+ let ds=allDates();
+ if(q)ds=ds.filter(d=>fmtDate(d).toLowerCase().includes(q)||d.includes(q)||ROWS.some(r=>clean(dataOf(d))[r.k].some(i=>i.d.toLowerCase().includes(q))));
+ if(!ds.length){$('repList').innerHTML=`<div class="empty">${q?'Kuch nahi mila.':'Abhi koi closing nahi.'}</div>`;return}
+ let h='',cur='';
+ for(const d of ds){const m=MN(d);
+  if(m!==cur){if(cur)h+='</div>';const tot=ds.filter(x=>MN(x)===m).reduce((t,x)=>t+calc(clean(dataOf(x))).net,0);h+=`<div class="month"><b>${m}</b><span>Rs. ${n(tot)}</span></div><div class="grp">`;cur=m}
+  h+=rowHtml(d)}
+ $('repList').innerHTML=h+'</div>';
+}
+$('q').addEventListener('input',renderReports);
+function sheet(t,html){$('shT').textContent=t;$('shBody').innerHTML=html;$('sheet').hidden=false}
+const closeSheet=()=>{$('sheet').hidden=true};
+$('shClose').addEventListener('click',closeSheet);
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+function openReport(d){
+ const D=clean(dataOf(d)),c=C.closings[d]||{};
+ sheet(fmtDate(d),`<pre>${esc(report(d,D))}</pre>${c.updated_by?`<p class="note" style="margin:0 4px 12px">Aakhri badlav: ${esc(c.updated_by)}${c.updated_at?' · '+new Date(c.updated_at).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):''}</p>`:''}
+<div class="acts"><a class="wa" href="${esc(waLink(d,D))}" target="_blank" rel="noopener">WhatsApp</a><button data-rc="${d}">Copy</button>
+<button data-go="${d}">${c.locked&&!isAdmin()?'Dekho':'Edit karo'}</button>
+${isAdmin()?`<button data-lock="${d}" data-v="${c.locked?0:1}">${c.locked?'🔓 Unlock':'🔒 Lock karo'}</button><button class="del" data-del="${d}" style="grid-column:1/-1">Delete</button>`:''}</div>`);
+}
+
+/* ---------- SUMMARY ---------- */
+let MON=null;
+function renderSummary(){
+ MON=MON||today().slice(0,7);
+ const[y,m]=MON.split('-').map(Number);
+ $('mName').textContent=new Date(y,m-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+ const ds=allDates().filter(d=>d.startsWith(MON)).sort();
+ if(!ds.length){$('sumBody').innerHTML='<div class="empty">Is mahine ki koi closing nahi.</div>';return}
+ const Tt={};for(const r of ROWS)Tt[r.k]=0;Tt.net=0;
+ const per=ds.map(d=>{const v=calc(clean(dataOf(d)));for(const k in Tt)Tt[k]+=v[k];return[d,v.net]});
+ const best=per.reduce((a,b)=>b[1]>a[1]?b:a),mx=Math.max(...per.map(p=>Math.abs(p[1])),1);
+ const ex={};for(const d of ds)for(const i of clean(dataOf(d)).exp){const k=(i.d||'Baghair detail').trim();ex[k]=(ex[k]||0)+i.a}
+ const exs=Object.entries(ex).sort((a,b)=>b[1]-a[1]).slice(0,6),emx=exs.length?exs[0][1]:1;
+ $('sumBody').innerHTML=`<div class="kpi2"><div><span>Net cash (total)</span><b>${n(Tt.net)}</b></div><div><span>Gross sales</span><b>${n(Tt.gross)}</b></div>
+<div><span>Roz ka average net</span><b>${n(Tt.net/ds.length)}</b></div><div><span>Closings</span><b>${ds.length} din</b></div></div>
+<p class="lbl">Mahine ka hisaab</p>
+<div class="grp">${ROWS.map(r=>`<div class="row"><span class="t">${r.t}</span><b class="${r.s==='m'?'neg':r.s==='p'?'pos':''}">${r.s==='m'?'('+n(Tt[r.k])+')':n(Tt[r.k])}</b></div>`).join('')}
+<div class="row"><span class="t"><b>Net Cash in Hand</b></span><b>${n(Tt.net)}</b></div></div>
+<p class="lbl">Roz ka net · sab se zyada ${fmtDate(best[0])}</p>
+<div class="grp bars">${per.map(([d,v])=>`<div class="br"><span>${pd(d).getDate()} ${pd(d).toLocaleDateString('en-GB',{month:'short'})}</span><span class="tr"><i style="width:${Math.max(2,Math.abs(v)/mx*100)}%${v<0?';background:var(--neg)':''}"></i></span><b>${n(v)}</b></div>`).join('')}</div>
+${exs.length?`<p class="lbl">Sab se bare kharche</p><div class="grp bars">${exs.map(([k,v])=>`<div class="br" style="grid-template-columns:100px 1fr 78px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(k)}</span><span class="tr"><i style="width:${v/emx*100}%;background:var(--neg)"></i></span><b>${n(v)}</b></div>`).join('')}</div>`:''}
+<div class="grp"><button class="row act" id="csvBtn">Is mahine ki Excel (CSV) file</button></div>`;
+}
+const shiftMon=k=>{const[y,m]=MON.split('-').map(Number);const d=new Date(y,m-1+k,1);MON=d.getFullYear()+'-'+pad2(d.getMonth()+1);renderSummary()};
+$('mPrev').addEventListener('click',()=>shiftMon(-1));$('mNext').addEventListener('click',()=>shiftMon(1));
+function csv(){
+ const ds=allDates().filter(d=>d.startsWith(MON)).sort(),q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+ const L=[['Date',...ROWS.map(r=>r.t),'Net Cash in Hand','Details'].map(q).join(',')];
+ for(const d of ds){const D=clean(dataOf(d)),v=calc(D);L.push([d,...ROWS.map(r=>v[r.k]),v.net,ROWS.flatMap(r=>D[r.k].filter(i=>i.d).map(i=>r.t+': '+i.d+' '+i.a)).join('; ')].map(q).join(','))}
+ download('broaste-'+MON+'.csv','\ufeff'+L.join('\n'),'text/csv');
+}
+
+/* ---------- ADMIN / ACCOUNT ---------- */
+let ASEG='staff',USERS=[],LOG=[];
+const ACT={login:'Login kiya',login_fail:'Ghalat password',setup:'Admin bana',closing_new:'Nayi closing',closing_delete:'Closing delete',closing_lock:'Closing lock',closing_unlock:'Closing unlock',settings:'Settings badli',user_new:'Naya staff',user_edit:'Staff badla',password:'Password badla'};
+function renderAdmin(fresh=true){
+ if(!isAdmin()){$('admTitle').textContent='Account';$('admSeg').hidden=true;$('adminBody').innerHTML=accountHtml();return}
+ $('admTitle').textContent='Admin';$('admSeg').hidden=false;
+ const segs=[['staff','Staff'],['activity','Activity'],['settings','Settings'],['data','Data'],['account','Account']];
+ $('admSeg').innerHTML=segs.map(([k,l])=>`<button data-seg="${k}" aria-selected="${k===ASEG}">${l}</button>`).join('');
+ const B=$('adminBody');
+ if(ASEG==='staff'){
+  B.innerHTML=`<div class="grp">${USERS.length?USERS.map(u=>`<button class="row chev" data-user="${u.id}"><span class="av">${esc((u.name||u.username)[0].toUpperCase())}</span><span class="t">${esc(u.name||u.username)}${u.role==='admin'?'<span class="tag ad">ADMIN</span>':''}${u.active?'':'<span class="tag off">BAND</span>'}<span class="s">@${esc(u.username)} · ${u.last_login?'aakhri login '+new Date(u.last_login).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'kabhi login nahi'}</span></span></button>`).join(''):'<div class="empty">Load ho raha hai…</div>'}</div>
+<div class="grp"><button class="row act" data-user="new">+ Naya staff account</button></div>
+<p class="note">Staff sirf closing kar sakta hai. Delete, lock, settings aur staff sirf admin ke paas.</p>`;
+  if(fresh)loadUsers();
+ }else if(ASEG==='activity'){
+  B.innerHTML=`<div class="grp">${LOG.length?LOG.map(a=>`<div class="row log"><span class="t"><span class="w">${esc(a.who)}</span> · ${esc(ACT[a.action]||a.action)}${a.detail&&a.action!=='login'?' · '+esc(/^\d{4}-\d\d-\d\d$/.test(a.detail)?fmtDate(a.detail):a.detail):''}<time>${new Date(a.at).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</time></span></div>`).join(''):'<div class="empty">Load ho raha hai…</div>'}</div>`;
+  if(fresh)loadLog();
+ }else if(ASEG==='settings'){
+  const s=SET();
+  B.innerHTML=`<p class="lbl">Report</p><div class="grp">
+<div class="fld"><label for="sTitle">Title</label><input type="text" id="sTitle" value="${esc(s.title)}"></div>
+<div class="fld"><label for="sBranch">Branch / note</label><input type="text" id="sBranch" value="${esc(s.branch)}" placeholder="Optional"></div>
+<div class="fld"><label for="sDesc">Report mein description</label><input type="checkbox" class="tog" id="sDesc" ${s.showDesc?'checked':''}></div></div>
+<p class="lbl">Din ka hisaab</p><div class="grp"><div class="fld"><label for="sDay">Subah kitne baje tak pichli date</label><input type="number" id="sDay" min="0" max="12" value="${+s.dayStart}" style="flex:.4"></div></div>
+<p class="lbl">Staff ki hadd</p><div class="grp">
+<div class="fld"><label for="sSD">Staff kitne din purani closings dekhe (0 = sab)</label><input type="number" id="sSD" min="0" max="365" value="${+s.staffDays||0}" style="flex:.4"></div>
+<div class="fld"><label for="sSE">Staff kitne din purani closing badle (0 = koi hadd nahi)</label><input type="number" id="sSE" min="0" max="365" value="${+s.staffEditDays||0}" style="flex:.4"></div></div>
+<p class="lbl">Jaldi wale buttons (comma se alag)</p><div class="grp">${ROWS.map(r=>`<div class="pre"><b>${r.t}</b><input type="text" data-pre="${r.k}" value="${esc((s.presets[r.k]||[]).join(', '))}" placeholder="jaise Staff, Bun"></div>`).join('')}</div>
+<button class="btnP" id="sSave">Settings save karo</button><p class="note" style="margin-top:8px">Settings har phone par lag jayengi.</p>`;
+ }else if(ASEG==='data'){
+  const old=load('br4_db',{})||{},oc=Object.keys(old).filter(d=>!isEmpty(clean(old[d]))).length;
+  B.innerHTML=`<div class="grp">
+<div class="row"><span class="t">Cloud mein closings</span><b>${allDates().length}</b></div>
+<div class="row"><span class="t">Upload baqi</span><b>${Object.keys(OUT).length}</b></div></div>
+${oc?`<div class="grp"><button class="row act" id="upOld">Is phone ka purana data cloud mein daalo (${oc})</button></div>`:''}
+<div class="grp"><button class="row act" id="syncNow">Abhi sync karo</button><button class="row act" id="bk">Backup download (JSON)</button>
+<label class="row act" style="cursor:pointer">Backup se restore<input type="file" id="rs" accept=".json,application/json" hidden></label></div>
+<p class="note">Data cloud mein mehfooz hai. Phone gum ho jaye ya app delete ho, login karte hi sab wapas aa jayega.</p>`;
+ }else B.innerHTML=accountHtml();
+}
+function accountHtml(){const u=SES.user;
+ return `<div class="grp"><div class="row"><span class="av">${esc((u.name||u.username)[0].toUpperCase())}</span><span class="t"><b>${esc(u.name||u.username)}</b><span class="s">@${esc(u.username)} · ${u.role==='admin'?'Admin':'Staff'}</span></span></div></div>
+<p class="lbl">Password badlo</p><div class="grp">
+<div class="fld"><label for="pOld">Purana</label><input type="password" id="pOld" autocomplete="current-password"></div>
+<div class="fld"><label for="pNew">Naya (6+)</label><input type="password" id="pNew" autocomplete="new-password"></div></div>
+<button class="btnP" id="pSave">Password badlo</button>
+<div class="grp" style="margin-top:20px"><button class="row act red" id="logoutBtn">Logout</button></div>
+<p class="note" style="text-align:center">Broasté Closing · v6</p>`}
+async function loadUsers(){try{USERS=await rpc('list_users',{p_token:T()})||[];if(TAB==='admin'&&ASEG==='staff')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
+async function loadLog(){try{LOG=await rpc('get_activity',{p_token:T(),p_limit:150})||[];if(TAB==='admin'&&ASEG==='activity')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
+function userSheet(id){
+ const u=id==='new'?{username:'',name:'',role:'staff',active:true}:USERS.find(x=>x.id===id);if(!u)return;
+ const me=u.id===SES.user.id;
+ sheet(id==='new'?'Naya staff':'Staff badlo',`<div class="grp">
+<div class="fld"><label for="uName">Naam</label><input type="text" id="uName" value="${esc(u.name)}"></div>
+<div class="fld"><label for="uUser">Username</label><input type="text" id="uUser" value="${esc(u.username)}" autocapitalize="none" autocorrect="off"></div>
+<div class="fld"><label for="uPass">${id==='new'?'Password (6+)':'Naya password'}</label><input type="text" id="uPass" placeholder="${id==='new'?'':'Khaali = wahi rahe'}" autocomplete="off"></div>
+<div class="fld"><label for="uRole">Role</label><select id="uRole" ${me?'disabled':''}><option value="staff" ${u.role==='staff'?'selected':''}>Staff</option><option value="admin" ${u.role==='admin'?'selected':''}>Admin</option></select></div>
+<div class="fld"><label for="uAct">Account chalu</label><input type="checkbox" class="tog" id="uAct" ${u.active?'checked':''} ${me?'disabled':''}></div></div>
+<button class="btnP" data-usave="${id}">Save karo</button>
+<p class="note" style="margin-top:8px">Password badalne ya account band karne se wo staff har phone se logout ho jayega.</p>`);
+}
+async function saveUser(id){
+ const args={p_token:T(),p_id:id==='new'?null:id,p_username:$('uUser').value.trim().toLowerCase(),p_name:$('uName').value.trim(),p_pass:$('uPass').value,p_role:$('uRole').value,p_active:$('uAct').checked};
+ if(!/^[a-z0-9._-]{3,30}$/.test(args.p_username))return flash('Username: 3+ huroof a-z 0-9 . _ -');
+ if(id==='new'&&args.p_pass.length<6)return flash(ERR.PASSWORD_SHORT);
+ try{await rpc('save_user',args);closeSheet();flash('Save ho gaya ✓');USERS=[];renderAdmin()}catch(e){flash(errText(e))}
+}
+async function saveSettings(){
+ const s=SET();
+ s.title=$('sTitle').value.trim()||DEFSET.title;s.branch=$('sBranch').value.trim();s.showDesc=$('sDesc').checked;
+ s.dayStart=Math.max(0,Math.min(12,+$('sDay').value||0));s.staffDays=Math.max(0,+$('sSD').value||0);s.staffEditDays=Math.max(0,+$('sSE').value||0);
+ document.querySelectorAll('[data-pre]').forEach(i=>s.presets[i.dataset.pre]=i.value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,15));
+ try{await rpc('set_settings',{p_token:T(),p_value:s});C.settings=s;saveC();renderChips();flash('Settings save ✓')}catch(e){flash(errText(e))}
+}
+async function restore(t){
+ const f=t.files[0];if(!f)return;
+ try{const d=JSON.parse(await f.text());const arr=Array.isArray(d)?d:Array.isArray(d.closings)?d.closings:[];let c=0;
+  for(const r of arr){const date=r.date,data=r.data||r;if(/^\d{4}-\d\d-\d\d$/.test(date||'')&&!isEmpty(clean(data))){OUT[date]=clean(data);c++}}
+  saveOut();await sync();flash(c+' closings restore ✓');renderAdmin()}catch(x){flash('Ye file sahi nahi')}
+ t.value='';
+}
+
+/* ---------- global clicks ---------- */
+let armed=null;
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;const D=b.dataset;
+ if(D.tab)return showTab(D.tab);
+ if(D.seg){ASEG=D.seg;return renderAdmin()}
+ if(D.chip){$('d_'+D.chip).value=b.textContent;$('a_'+D.chip).focus();return}
+ if(b.classList.contains('x')&&D.k){S[D.k].splice(+D.i,1);return change()}
+ if(D.open)return openReport(D.open);
+ if(D.go){closeSheet();CUR=D.go;return showTab('closing')}
+ if(D.rc)return copy(report(D.rc,clean(dataOf(D.rc))));
+ if(D.lock){try{await rpc('lock_closing',{p_token:T(),p_day:D.lock,p_locked:D.v==='1'});C.closings[D.lock].locked=D.v==='1';saveC();closeSheet();flash(D.v==='1'?'Lock ho gayi 🔒':'Unlock ho gayi');renderTab()}catch(x){flash(errText(x))}return}
+ if(D.del){if(armed!==b){armed=b;b.textContent='Pakka delete? Dobara dabao';return}
+  try{await rpc('delete_closing',{p_token:T(),p_day:D.del});delete C.closings[D.del];delete OUT[D.del];saveC();saveOut();closeSheet();flash('Delete ho gaya');renderTab()}catch(x){flash(errText(x))}return}
+ if(D.user)return userSheet(D.user);
+ if(D.usave)return saveUser(D.usave);
+ switch(b.id){
+  case'csvBtn':return csv();
+  case'sSave':return saveSettings();
+  case'syncNow':await sync();return renderAdmin();
+  case'bk':return download('broaste-backup-'+today()+'.json',JSON.stringify({app:'broaste',v:6,closings:allDates().map(d=>({date:d,data:clean(dataOf(d))}))},null,1),'application/json');
+  case'upOld':{const old=load('br4_db',{})||{};let c=0;for(const d in old){const x=clean(old[d]);if(!isEmpty(x)&&!C.closings[d]){OUT[d]=x;c++}}saveOut();await sync();flash(c+' closings upload ✓');try{localStorage.removeItem('br4_db')}catch(x){}return renderAdmin()}
+  case'pSave':try{await rpc('change_password',{p_token:T(),p_old:$('pOld').value,p_new:$('pNew').value});$('pOld').value='';$('pNew').value='';flash('Password badal gaya ✓')}catch(x){flash(errText(x))}return;
+  case'logoutBtn':if(armed!==b){armed=b;b.textContent='Pakka logout?';return}return logout();
+  case'sync':return sync();
+ }
+});
+document.addEventListener('change',e=>{if(e.target.id==='rs')restore(e.target)});
+
+/* ---------- start ---------- */
+boot();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!sessionStorage.getItem('brUpd6')){sessionStorage.setItem('brUpd6',1);location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{});}
+}
