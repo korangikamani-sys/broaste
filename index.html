@@ -106,7 +106,8 @@ const ROWS=[
  {k:'yest',t:'Add Yesterday Cash',s:'p',ph:'Description'},
  {k:'other',t:'Add Other Cash',s:'p',ph:'Description'}
 ];
-const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+/* dukaan ka din: subah 6 baje se pehle ki closing pichli date ki */
+const today=()=>{const d=new Date();if(d.getHours()<6)d.setDate(d.getDate()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtDate=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})};
 const n=x=>Math.round(x).toLocaleString('en-PK');
 const num=s=>{s=String(s||'').replace(/,/g,'');let t=0;for(const m of s.matchAll(/([+-]?)(\d+(?:\.\d+)?)/g))t+=(m[1]==='-'?-1:1)*parseFloat(m[2]);return t};
