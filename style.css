@@ -278,3 +278,8 @@ html{scroll-behavior:smooth}
 .auth{background:radial-gradient(90% 60% at 50% 0%,#2a2a2a 0%,#0b0b0b 60%)}
 @media (prefers-reduced-motion:reduce){.coin{animation:none}}
 .today .sm{padding-right:64px}
+.themeBtn{width:36px;height:32px;border-radius:12px;background:var(--card);display:grid;place-items:center;color:var(--ink);box-shadow:var(--sh)}
+.themeBtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.langTop{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;display:flex;background:#1c1c1e;border-radius:10px;padding:2px;z-index:2}
+.langTop button{color:#8e8e93;font-size:13px;font-weight:600;padding:7px 10px;border-radius:8px}
+.langTop button.on{background:#fff;color:#000}

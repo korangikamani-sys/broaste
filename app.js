@@ -131,7 +131,7 @@ async function boot(){
  try{if(await rpc('needs_setup',{}))showAuth('setup')}catch(e){}
 }
 function showAuth(m){
- mode=m;$('auth').hidden=false;$('app').hidden=true;
+ mode=m;document.querySelectorAll('.langTop button').forEach(b=>b.classList.toggle('on',b.dataset.lang===(window.BR_LANG||'ru')));$('auth').hidden=false;$('app').hidden=true;
  const st=m==='setup';
  $('setupFields').hidden=!st;$('fPass2').hidden=!st;
  $('authSub').textContent=st?'Pehli dafa · Admin account banayein':'Daily Closing · Staff login';
@@ -241,7 +241,7 @@ function buildClosing(){
 <div class="chips" id="c_${r.k}"></div></section>`).join('');
  renderChips();
 }
-function renderChips(){const p=SET().presets;for(const r of ROWS){const el=$('c_'+r.k);if(!el)continue;const a=p[r.k]||[];el.innerHTML=a.map(x=>`<button data-chip="${r.k}">${esc(x)}</button>`).join('');el.hidden=!a.length}}
+function renderChips(){const p=SET().presets;for(const r of ROWS){const el=$('c_'+r.k);if(!el)continue;const a=p[r.k]||[];el.innerHTML=a.map(x=>`<button data-nt data-chip="${r.k}">${esc(x)}</button>`).join('');el.hidden=!a.length}}
 const lockedNow=()=>!isAdmin()&&C.closings[CUR]&&C.closings[CUR].locked;
 function renderClosing(){
  S=clean(dataOf(CUR));
@@ -253,7 +253,7 @@ function renderClosing(){
  for(const r of ROWS){
   $('v_'+r.k).textContent=r.s==='m'?'('+n(v[r.k])+')':n(v[r.k]);
   const pc=PREVD===CUR?(PREV[r.k]??S[r.k].length):S[r.k].length;PREV[r.k]=S[r.k].length;
-  $('l_'+r.k).innerHTML=S[r.k].map((i,ix)=>`<div class="it${ix>=pc?' new':''}"><span class="d">${esc(i.d||'—')}</span><span class="a">${n(i.a)}</span><button class="x" data-k="${r.k}" data-i="${ix}" aria-label="Hatao">×</button></div>`).join('');
+  $('l_'+r.k).innerHTML=S[r.k].map((i,ix)=>`<div class="it${ix>=pc?' new':''}"><span class="d" data-nt>${esc(i.d||'—')}</span><span class="a">${n(i.a)}</span><button class="x" data-k="${r.k}" data-i="${ix}" aria-label="Hatao">×</button></div>`).join('');
  }
  countTo($('net'),v.net,'Rs. ');$('net').className=v.net<0?'neg':'';
  $('wa').href=waLink(CUR,S);
@@ -368,15 +368,16 @@ ${oc?`<div class="grp"><button class="row act" id="upOld">Is phone ka purana dat
  }else B.innerHTML=accountHtml();
 }
 function accountHtml(){const u=SES.user;
- const th=load('b6_theme','auto');
- return `<p class="lbl" style="margin-top:0">Din / Raat mode</p><div class="grp theme">${[['auto','Auto','linear-gradient(90deg,#fff 50%,#000 50%)'],['light','Din','#fff'],['dark','Raat','#000']].map(([k,l,bg])=>`<button data-theme="${k}" aria-pressed="${th===k}"><i style="background:${bg}"></i>${l}</button>`).join('')}</div>
+ const th=load('b6_theme','auto'),lg=window.BR_LANG||'ru';
+ return `<p class="lbl" style="margin-top:0">Zabaan</p><div class="grp theme" style="grid-template-columns:1fr 1fr" data-nt>${[['ru','Roman Urdu'],['en','English']].map(([k,l])=>`<button data-lang="${k}" aria-pressed="${lg===k}">${l}</button>`).join('')}</div>
+<p class="lbl" style="margin-top:0">Din / Raat mode</p><div class="grp theme">${[['auto','Auto','linear-gradient(90deg,#fff 50%,#000 50%)'],['light','Din','#fff'],['dark','Raat','#000']].map(([k,l,bg])=>`<button data-theme="${k}" aria-pressed="${th===k}"><i style="background:${bg}"></i>${l}</button>`).join('')}</div>
 <div class="grp"><div class="row"><span class="av">${esc((u.name||u.username)[0].toUpperCase())}</span><span class="t"><b>${esc(u.name||u.username)}</b><span class="s">@${esc(u.username)} · ${u.role==='admin'?'Admin':'Staff'}</span></span></div></div>
 <p class="lbl">Password badlo</p><div class="grp">
 <div class="fld"><label for="pOld">Purana</label><input type="password" id="pOld" autocomplete="current-password"></div>
 <div class="fld"><label for="pNew">Naya (6+)</label><input type="password" id="pNew" autocomplete="new-password"></div></div>
 <button class="btnP" id="pSave">Password badlo</button>
 <div class="grp" style="margin-top:20px"><button class="row act red" id="logoutBtn">Logout</button></div>
-<p class="note" style="text-align:center">Broasté Closing · v8</p>`}
+<p class="note" style="text-align:center">Broasté Closing · v9</p>`}
 async function loadUsers(){try{USERS=await rpc('list_users',{p_token:T()})||[];if(TAB==='admin'&&ASEG==='staff')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 async function loadLog(){try{LOG=await rpc('get_activity',{p_token:T(),p_limit:150})||[];if(TAB==='admin'&&ASEG==='activity')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 function userSheet(id){
@@ -427,6 +428,7 @@ document.addEventListener('click',async e=>{
  if(D.del){if(armed!==b){armed=b;b.textContent='Pakka delete? Dobara dabao';return}
   try{await rpc('delete_closing',{p_token:T(),p_day:D.del});delete C.closings[D.del];delete OUT[D.del];saveC();saveOut();closeSheet();flash('Delete ho gaya');renderTab()}catch(x){flash(errText(x))}return}
  if(D.theme){store('b6_theme',D.theme);applyTheme();return renderAdmin(false)}
+ if(D.lang){if(D.lang!==(window.BR_LANG||'ru'))window.BR_setLang(D.lang);return}
  if(D.img)return openImg(+D.img);
  if(D.imgdel)return delImg(+D.imgdel,b);
  if(D.ocradd!==undefined)return ocrAdd();
@@ -441,6 +443,7 @@ document.addEventListener('click',async e=>{
   case'pSave':try{await rpc('change_password',{p_token:T(),p_old:$('pOld').value,p_new:$('pNew').value});$('pOld').value='';$('pNew').value='';flash('Password badal gaya ✓')}catch(x){flash(errText(x))}return;
   case'logoutBtn':if(armed!==b){armed=b;b.textContent='Pakka logout?';return}return logout();
   case'sync':return sync();
+  case'themeBtn':{const o=['auto','light','dark'],c=load('b6_theme','auto');store('b6_theme',o[(o.indexOf(c)+1)%3]);applyTheme();flash({auto:'Auto',light:'Din',dark:'Raat'}[load('b6_theme','auto')]);if(TAB==='admin')renderAdmin(false);return}
   case'scanSlip':return $('fSlip').click();
   case'scanPay':return $('fPay').click();
  }
@@ -460,7 +463,8 @@ document.addEventListener('change',e=>{if(e.target.id==='rs')restore(e.target);i
 
 /* ---------- theme ---------- */
 function applyTheme(){const t=load('b6_theme','auto');if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;
- const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.querySelector('meta[name=theme-color]').content=dark?'#000000':'#f2f2f7'}
+ const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.querySelector('meta[name=theme-color]').content=dark?'#000000':'#f2f2f7';
+ const ico=$('themeIco');if(ico)ico.innerHTML=t==='auto'?'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/>':t==='light'?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>':'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'}
 applyTheme();matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',applyTheme);
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>{if(e.target.closest('button'))e.preventDefault()},{passive:false});
@@ -532,7 +536,7 @@ function showOcr(kind,up,total){
  const opts=k=>`<option value="">— Chhor do —</option>`+ROWS.map(r=>`<option value="${r.k}" ${r.k===k?'selected':''}>${r.t}</option>`).join('');
  sheet(kind==='slip'?'Slip se mila':'Screenshots se mila',`${up?`<p class="note" style="margin:0 4px 10px">✓ ${up}/${total} tasveer closing ke saath save</p>`:''}
 ${OCR.length?`<p class="note" style="margin:0 4px 10px">Har line check karein: amount theek karein, jagah chunein. Jo nahi chahiye use "Chhor do" rehne dein.</p>
-<div class="grp ocr">${OCR.map((o,i)=>`<div class="ln ${o.k?'on':''}" id="ol${i}"><span class="raw">${esc(o.raw||'—')}</span><select data-oi="${i}" aria-label="Kahan daalein">${opts(o.k)}</select><input class="am" data-oa="${i}" inputmode="decimal" value="${o.a||''}" aria-label="Amount"><input data-od="${i}" value="${esc(o.d)}" placeholder="Description" style="grid-column:1/-1" aria-label="Description"></div>`).join('')}</div>
+<div class="grp ocr">${OCR.map((o,i)=>`<div class="ln ${o.k?'on':''}" id="ol${i}"><span class="raw" data-nt>${esc(o.raw||'—')}</span><select data-oi="${i}" aria-label="Kahan daalein">${opts(o.k)}</select><input class="am" data-oa="${i}" inputmode="decimal" value="${o.a||''}" aria-label="Amount"><input data-od="${i}" value="${esc(o.d)}" placeholder="Description" style="grid-column:1/-1" aria-label="Description"></div>`).join('')}</div>
 <button class="btnP" data-ocradd="1">Chuni hui lines closing mein daalo</button>`:`<div class="empty">Koi amount nahi mila. Tasveer saaf ho, slip seedhi ho, aur roshni achi ho. Figures neeche khud likh dein.</div>`}
 <p class="note" style="margin-top:10px">Scan ghalat bhi ho sakta hai. Har amount khud check karein. Manual entry hamesha chalti hai.</p>`);
  document.querySelectorAll('[data-oi]').forEach(sel=>sel.addEventListener('change',()=>$('ol'+sel.dataset.oi).classList.toggle('on',!!sel.value)));
