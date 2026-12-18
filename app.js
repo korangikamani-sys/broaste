@@ -61,7 +61,7 @@ function download(name,text,type){const a=document.createElement('a');a.href=URL
 const ERR={WRONG_LOGIN:'Username ya password ghalat hai',TOO_MANY_TRIES:'Bohat ghalat koshishen. 10 minute baad try karein',USER_DISABLED:'Ye account band hai. Admin se baat karein',
  LOGIN_REQUIRED:'Dobara login karein',ADMIN_ONLY:'Sirf admin ye kar sakta hai',LOCKED:'Ye closing lock hai',TOO_OLD:'Itni purani closing staff nahi badal sakta',
  PASSWORD_SHORT:'Password kam se kam 6 huroof ka ho',WRONG_PASSWORD:'Purana password ghalat hai',ALREADY_SETUP:'Admin pehle se bana hua hai',SELF_DEMOTE:'Apna admin account band nahi kar sakte',
- DUP:'Ye username pehle se hai',NET:'Internet nahi hai'};
+ DUP:'Ye username pehle se hai',NET:'Internet nahi hai',IMAGE_BAD:'Tasveer sahi nahi',IMAGE_LIMIT:'Is din ki 30 tasveerein ho chuki hain'};
 const errText=e=>ERR[e]||String(e||'Kuch ghalat hua');
 
 /* ---------- server ---------- */
@@ -192,19 +192,34 @@ function renderAll(){buildTabs();renderChips();renderTab()}
 function startApp(){$('auth').hidden=true;$('app').hidden=false;CUR=today();buildClosing();buildTabs();showTab('home');showSync()}
 
 /* ---------- HOME ---------- */
+const IC={cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',up:'<path d="M4 17l6-6 4 4 6-7"/><path d="M14 8h6v6"/>',cash:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',bag:'<path d="M6 7h12l1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/>'};
+const ic=k=>`<svg viewBox="0 0 24 24">${IC[k]}</svg>`;
 function renderHome(){
  const u=SES.user,h=new Date().getHours();
  const greet=h<12?'Subah bakhair':h<17?'Assalam o Alaikum':'Shaam bakhair';
- $('hello').innerHTML=`${greet}, ${esc((u.name||u.username).split(' ')[0])}<small>${fmtDate(today())} · ${wd(today())}</small>`;
- const td=today(),D=clean(dataOf(td)),v=calc(D),started=!isEmpty(D),lk=C.closings[td]&&C.closings[td].locked;
- $('todayCard').innerHTML=`<div class="tl"><span>AAJ KI CLOSING</span><span>${lk?'🔒 Locked':started?'Jaari hai':'Shuru nahi hui'}</span></div>
+ const td=today();
+ $('hello').innerHTML=`${greet}, ${esc((u.name||u.username).split(' ')[0])}<small>${fmtDate(td)} · ${wd(td)}</small>`;
+ const D=clean(dataOf(td)),v=calc(D),started=!isEmpty(D),lk=C.closings[td]&&C.closings[td].locked;
+ $('todayCard').innerHTML=`<div class="tl"><span>AAJ KI CLOSING</span><span class="st ${lk?'lk':started?'':'no'}"><i></i>${lk?'Locked':started?'Jaari hai':'Shuru nahi hui'}</span></div>
 <div class="big">Rs. ${n(v.net)}</div><div class="sm">Gross ${n(v.gross)} · Kharcha ${n(v.exp)} · Foodpanda ${n(v.fp)}</div>
-<button data-go="${td}">${started?'Closing jaari rakho':'Aaj ki closing shuru karo'}</button>`;
- const ds=allDates(),wk=addDays(td,-6),mo=td.slice(0,7),yd=addDays(td,-1);
- const tot=f=>ds.filter(f).reduce((t,d)=>t+calc(clean(dataOf(d))).net,0);
- $('homeKpi').innerHTML=`<div><span>Kal</span><b>${ds.includes(yd)?n(tot(d=>d===yd)):'—'}</b></div><div><span>7 din</span><b>${n(tot(d=>d>=wk&&d<=td))}</b></div><div><span>Is mahine</span><b>${n(tot(d=>d.startsWith(mo)))}</b></div>`;
+<button data-go="${td}">${started?'Closing jaari rakho →':'Aaj ki closing shuru karo →'}</button>`;
+ const ds=allDates(),net=d=>calc(clean(dataOf(d))).net;
+ const tot=f=>ds.filter(f).reduce((t,d)=>t+net(d),0),cnt=f=>ds.filter(f).length;
+ const yd=addDays(td,-1),mo=td.slice(0,7),pm=(()=>{const d=pd(td);d.setDate(1);d.setMonth(d.getMonth()-1);return ymd(d).slice(0,7)})();
+ const dayN=pd(td).getDate(),pmSame=tot(d=>d.startsWith(pm)&&+d.slice(8)<=dayN),cur=tot(d=>d.startsWith(mo));
+ const chg=pmSame?Math.round((cur-pmSame)/Math.abs(pmSame)*100):null;
+ const wk=tot(d=>d>=addDays(td,-6)&&d<=td),pwk=tot(d=>d>=addDays(td,-13)&&d<=addDays(td,-7));
+ const wchg=pwk?Math.round((wk-pwk)/Math.abs(pwk)*100):null;
+ const avg=cnt(d=>d.startsWith(mo))?cur/cnt(d=>d.startsWith(mo)):0;
+ const pct=x=>x===null?'':`<em class="${x<0?'neg':'pos'}">${x<0?'▼':'▲'} ${Math.abs(x)}%</em>`;
+ const dim=new Date(pd(td).getFullYear(),pd(td).getMonth()+1,0).getDate();
+ $('homeKpi').className='wg';
+ $('homeKpi').innerHTML=`<div><span>${ic('cal')}Kal</span><b>${ds.includes(yd)?n(net(yd)):'—'}</b></div>
+<div><span>${ic('up')}7 din</span><b>${n(wk)}</b>${pct(wchg)}</div>
+<div><span>${ic('cash')}Is mahine</span><b>${n(cur)}</b>${pct(chg)}<div class="pr"><i style="width:${Math.round(dayN/dim*100)}%"></i></div></div>
+<div><span>${ic('bag')}Roz ka average</span><b>${n(avg)}</b><em style="color:var(--mute)">${cnt(d=>d.startsWith(mo))} din</em></div>`;
  const days=[];for(let i=6;i>=0;i--)days.push(addDays(td,-i));
- const vals=days.map(d=>dataOf(d)?calc(clean(dataOf(d))).net:0),mx=Math.max(...vals.map(Math.abs),1);
+ const vals=days.map(d=>dataOf(d)?net(d):0),mx=Math.max(...vals.map(Math.abs),1);
  $('homeBars').innerHTML=days.map((d,i)=>`<div class="br"><span>${pd(d).toLocaleDateString('en-GB',{weekday:'short'})} ${pd(d).getDate()}</span><span class="tr"><i style="width:${vals[i]?Math.max(2,Math.abs(vals[i])/mx*100):0}%${vals[i]<0?';background:var(--neg)':''}"></i></span><b>${vals[i]?n(vals[i]):'—'}</b></div>`).join('');
  const last=ds.slice(0,5);
  $('homeList').innerHTML=last.length?last.map(rowHtml).join(''):'<div class="empty">Abhi koi closing nahi.</div>';
@@ -229,7 +244,7 @@ function renderClosing(){
  const v=calc(S),c=C.closings[CUR]||{},lk=lockedNow();
  $('date').value=CUR;
  $('cBy').textContent=fmtDate(CUR)+' · '+wd(CUR)+(c.updated_by?' · aakhri badlav: '+c.updated_by:'');
- $('lockNote').hidden=!lk;$('list').classList.toggle('locked',!!lk);
+ $('lockNote').hidden=!lk;$('list').classList.toggle('locked',!!lk);$('scanBox').classList.toggle('off',!!lk);renderImgs();
  for(const r of ROWS){
   $('v_'+r.k).textContent=r.s==='m'?'('+n(v[r.k])+')':n(v[r.k]);
   $('l_'+r.k).innerHTML=S[r.k].map((i,ix)=>`<div class="it"><span class="d">${esc(i.d||'—')}</span><span class="a">${n(i.a)}</span><button class="x" data-k="${r.k}" data-i="${ix}" aria-label="Hatao">×</button></div>`).join('');
@@ -308,7 +323,7 @@ function csv(){
 
 /* ---------- ADMIN / ACCOUNT ---------- */
 let ASEG='staff',USERS=[],LOG=[];
-const ACT={login:'Login kiya',login_fail:'Ghalat password',setup:'Admin bana',closing_new:'Nayi closing',closing_delete:'Closing delete',closing_lock:'Closing lock',closing_unlock:'Closing unlock',settings:'Settings badli',user_new:'Naya staff',user_edit:'Staff badla',password:'Password badla'};
+const ACT={image_add:'Slip/screenshot lagaya',image_delete:'Tasveer hatai',login:'Login kiya',login_fail:'Ghalat password',setup:'Admin bana',closing_new:'Nayi closing',closing_delete:'Closing delete',closing_lock:'Closing lock',closing_unlock:'Closing unlock',settings:'Settings badli',user_new:'Naya staff',user_edit:'Staff badla',password:'Password badla'};
 function renderAdmin(fresh=true){
  if(!isAdmin()){$('admTitle').textContent='Account';$('admSeg').hidden=true;$('adminBody').innerHTML=accountHtml();return}
  $('admTitle').textContent='Admin';$('admSeg').hidden=false;
@@ -347,13 +362,15 @@ ${oc?`<div class="grp"><button class="row act" id="upOld">Is phone ka purana dat
  }else B.innerHTML=accountHtml();
 }
 function accountHtml(){const u=SES.user;
- return `<div class="grp"><div class="row"><span class="av">${esc((u.name||u.username)[0].toUpperCase())}</span><span class="t"><b>${esc(u.name||u.username)}</b><span class="s">@${esc(u.username)} · ${u.role==='admin'?'Admin':'Staff'}</span></span></div></div>
+ const th=load('b6_theme','auto');
+ return `<p class="lbl" style="margin-top:0">Din / Raat mode</p><div class="grp theme">${[['auto','Auto','linear-gradient(90deg,#fff 50%,#000 50%)'],['light','Din','#fff'],['dark','Raat','#000']].map(([k,l,bg])=>`<button data-theme="${k}" aria-pressed="${th===k}"><i style="background:${bg}"></i>${l}</button>`).join('')}</div>
+<div class="grp"><div class="row"><span class="av">${esc((u.name||u.username)[0].toUpperCase())}</span><span class="t"><b>${esc(u.name||u.username)}</b><span class="s">@${esc(u.username)} · ${u.role==='admin'?'Admin':'Staff'}</span></span></div></div>
 <p class="lbl">Password badlo</p><div class="grp">
 <div class="fld"><label for="pOld">Purana</label><input type="password" id="pOld" autocomplete="current-password"></div>
 <div class="fld"><label for="pNew">Naya (6+)</label><input type="password" id="pNew" autocomplete="new-password"></div></div>
 <button class="btnP" id="pSave">Password badlo</button>
 <div class="grp" style="margin-top:20px"><button class="row act red" id="logoutBtn">Logout</button></div>
-<p class="note" style="text-align:center">Broasté Closing · v6</p>`}
+<p class="note" style="text-align:center">Broasté Closing · v7</p>`}
 async function loadUsers(){try{USERS=await rpc('list_users',{p_token:T()})||[];if(TAB==='admin'&&ASEG==='staff')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 async function loadLog(){try{LOG=await rpc('get_activity',{p_token:T(),p_limit:150})||[];if(TAB==='admin'&&ASEG==='activity')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 function userSheet(id){
@@ -403,6 +420,10 @@ document.addEventListener('click',async e=>{
  if(D.lock){try{await rpc('lock_closing',{p_token:T(),p_day:D.lock,p_locked:D.v==='1'});C.closings[D.lock].locked=D.v==='1';saveC();closeSheet();flash(D.v==='1'?'Lock ho gayi 🔒':'Unlock ho gayi');renderTab()}catch(x){flash(errText(x))}return}
  if(D.del){if(armed!==b){armed=b;b.textContent='Pakka delete? Dobara dabao';return}
   try{await rpc('delete_closing',{p_token:T(),p_day:D.del});delete C.closings[D.del];delete OUT[D.del];saveC();saveOut();closeSheet();flash('Delete ho gaya');renderTab()}catch(x){flash(errText(x))}return}
+ if(D.theme){store('b6_theme',D.theme);applyTheme();return renderAdmin(false)}
+ if(D.img)return openImg(+D.img);
+ if(D.imgdel)return delImg(+D.imgdel,b);
+ if(D.ocradd!==undefined)return ocrAdd();
  if(D.user)return userSheet(D.user);
  if(D.usave)return saveUser(D.usave);
  switch(b.id){
@@ -414,9 +435,99 @@ document.addEventListener('click',async e=>{
   case'pSave':try{await rpc('change_password',{p_token:T(),p_old:$('pOld').value,p_new:$('pNew').value});$('pOld').value='';$('pNew').value='';flash('Password badal gaya ✓')}catch(x){flash(errText(x))}return;
   case'logoutBtn':if(armed!==b){armed=b;b.textContent='Pakka logout?';return}return logout();
   case'sync':return sync();
+  case'scanSlip':return $('fSlip').click();
+  case'scanPay':return $('fPay').click();
  }
 });
-document.addEventListener('change',e=>{if(e.target.id==='rs')restore(e.target)});
+document.addEventListener('change',e=>{if(e.target.id==='rs')restore(e.target);if(e.target.id==='fSlip'||e.target.id==='fPay'){const fs=[...e.target.files];e.target.value='';if(fs.length)scanFiles(fs,e.target.id==='fSlip'?'slip':'payment')}});
+
+/* ---------- theme ---------- */
+function applyTheme(){const t=load('b6_theme','auto');if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;
+ const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.querySelector('meta[name=theme-color]').content=dark?'#000000':'#f2f2f7'}
+applyTheme();matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',applyTheme);
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('dblclick',e=>{if(e.target.closest('button'))e.preventDefault()},{passive:false});
+
+/* ---------- images (slips + screenshots) ---------- */
+const IMGS={};
+async function loadImgs(d,force){if(!T()||!navigator.onLine)return;if(IMGS[d]&&!force)return;try{IMGS[d]=await rpc('get_images',{p_token:T(),p_day:d})||[];if(TAB==='closing'&&CUR===d)renderImgs(true)}catch(e){}}
+function renderImgs(noload){
+ const a=IMGS[CUR];if(!noload)loadImgs(CUR);
+ $('imgs').innerHTML=a&&a.length?`<div class="thumbs">${a.map(i=>`<button data-img="${i.id}"><img src="${esc(i.img)}" alt=""><span>${i.kind==='slip'?'Slip':'Payment'}</span></button>`).join('')}</div>`:'';
+}
+function openImg(id){const i=(IMGS[CUR]||[]).find(x=>x.id===id);if(!i)return;
+ sheet(i.kind==='slip'?'POS slip':'Payment screenshot',`<img class="big-img" src="${esc(i.img)}" alt=""><p class="note" style="margin:0 4px 12px">${esc(i.who||'')} · ${new Date(i.created_at).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</p>
+<div class="acts"><button data-done="1" onclick="document.getElementById('shClose').click()">Band karo</button><button class="del" data-imgdel="${i.id}">Delete</button></div>`)}
+async function delImg(id,b){if(armed!==b){armed=b;b.textContent='Pakka?';return}
+ try{await rpc('delete_image',{p_token:T(),p_id:id});IMGS[CUR]=(IMGS[CUR]||[]).filter(x=>x.id!==id);closeSheet();renderImgs(true);flash('Hat gayi')}catch(e){flash(errText(e))}}
+function readImg(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{ok(im)};im.onerror=()=>no('IMAGE_BAD');im.src=u})}
+function toCanvas(im,maxW,gray){const sc=Math.min(1,maxW/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
+ if(gray){const d=x.getImageData(0,0,c.width,c.height),p=d.data;let mn=255,mx=0;for(let i=0;i<p.length;i+=4){const g=p[i]*.3+p[i+1]*.59+p[i+2]*.11;p[i]=g;if(g<mn)mn=g;if(g>mx)mx=g}
+  const r=Math.max(1,mx-mn);for(let i=0;i<p.length;i+=4){let g=(p[i]-mn)/r*255;g=g<140?Math.max(0,g-40):Math.min(255,g+40);p[i]=p[i+1]=p[i+2]=g}x.putImageData(d,0,0)}
+ return c}
+let TESS=null;
+function loadTess(){if(window.Tesseract)return Promise.resolve();return TESS||(TESS=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';sc.onload=ok;sc.onerror=()=>{TESS=null;no('NET')};document.head.appendChild(sc)}))}
+let worker=null;
+async function ocr(canvas,onp){await loadTess();if(!worker)worker=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text'&&onp)onp(m.progress)}});const r=await worker.recognize(canvas);return r.data.text||''}
+const AMT=/(?:rs\.?|pkr)?\s*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{2,7})(?:\.[0-9]{1,2})?/gi;
+const GUESS=[['fp',/panda/i],['dc',/deliver|\bd\s*\/?\s*c\b|food\s*go/i],['online',/card|credit|debit|online|bank|easy\s*paisa|jazz|transfer|raast|ibft|visa|master/i],['exp',/expense|kharch|petty/i],['gross',/gross|total\s*sale|net\s*sale|grand\s*total|total\s*amount|sale\s*total|total/i]];
+function parseSlip(text){
+ const out=[];
+ for(let ln of text.split(/\n+/)){ln=ln.replace(/\s+/g,' ').trim();if(ln.length<3)continue;
+  const m=[...ln.matchAll(AMT)].map(x=>+x[1].replace(/,/g,'')).filter(x=>x>=10);if(!m.length)continue;
+  if(/\b(20\d\d|19\d\d)\b|\d{1,2}[:\/.-]\d{1,2}[:\/.-]\d{2,4}|phone|tel|ntn|strn|invoice\s*#|order\s*#|qty/i.test(ln)&&!GUESS.some(g=>g[1].test(ln)))continue;
+  const label=ln.replace(AMT,' ').replace(/[^a-z ]/gi,' ').replace(/\s+/g,' ').trim();
+  const g=GUESS.find(g=>g[1].test(ln));
+  out.push({raw:ln,d:label.slice(0,30),a:m[m.length-1],k:g?g[0]:''});
+ }
+ /* sirf ek line Gross bane: 'gross/sale' wali pehle, warna pehli 'total' */
+ const strong=out.find(o=>o.k==='gross'&&/gross|sale/i.test(o.raw));let got=false;
+ for(const o of out)if(o.k==='gross'){if(strong?o!==strong:got)o.k='';else got=true}
+ return out.slice(0,30);
+}
+const BANKS=/easy\s*paisa|jazz\s*cash|sada\s*pay|naya\s*pay|meezan|hbl|habib|ubl|united bank|mcb|allied|alfalah|faysal|askari|bank al|standard chartered|js bank|raast|ibft/i;
+function parsePay(text){
+ const cands=[];
+ for(const m of text.matchAll(/(?:rs\.?|pkr|amount|paid|sent|transferred|received)[^0-9\n]{0,14}([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{2,7})(?:\.[0-9]{1,2})?/gi))cands.push(+m[1].replace(/,/g,''));
+ const a=cands.length?cands.sort((x,y)=>cands.filter(v=>v===y).length-cands.filter(v=>v===x).length||y-x)[0]:0;
+ const b=(text.match(BANKS)||[''])[0].replace(/\s+/g,' ').trim();
+ return{raw:(text.split('\n').find(l=>/[0-9]{3}/.test(l))||'').trim(),d:b?b.replace(/\b\w/g,c=>c.toUpperCase()):'Online',a,k:'online'};
+}
+let OCR=[];
+async function scanFiles(files,kind){
+ if(lockedNow())return flash(ERR.LOCKED);
+ const day=CUR;
+ sheet(kind==='slip'?'Slip scan ho rahi hai':'Screenshots parh raha hoon',`<p class="note" style="margin:0 4px" id="ocrSt">Tasveer tayyar ho rahi hai…</p><div class="prog"><i id="ocrP"></i></div><p class="note" style="margin:0 4px">Pehli dafa thora waqt lagta hai (scanner download hota hai).</p>`);
+ OCR=[];let up=0;
+ for(let fi=0;fi<files.length;fi++){
+  let im;try{im=await readImg(files[fi])}catch(e){flash('Tasveer nahi khuli');continue}
+  const store=toCanvas(im,1400,false).toDataURL('image/jpeg',.72);
+  if(navigator.onLine&&T()){try{const r=await rpc('add_image',{p_token:T(),p_day:day,p_kind:kind,p_img:store});(IMGS[day]=IMGS[day]||[]).push({id:r.id,kind,img:store,created_at:r.created_at,who:SES.user.name||SES.user.username});up++}catch(e){flash(errText(e))}}
+  const st=$('ocrSt');if(st)st.textContent=`Parh raha hoon… ${fi+1}/${files.length}`;
+  try{const txt=await ocr(toCanvas(im,1800,true),p=>{const b=$('ocrP');if(b)b.style.width=Math.round((fi+p)/files.length*100)+'%'});
+   if(kind==='slip')OCR.push(...parseSlip(txt));else{const r=parsePay(txt);OCR.push(r)}}
+  catch(e){flash(e==='NET'?'Scanner ke liye internet chahiye (pehli dafa)':'Parh nahi saka')}
+ }
+ if(CUR===day)renderImgs(true);
+ showOcr(kind,up,files.length);
+}
+function showOcr(kind,up,total){
+ const opts=k=>`<option value="">— Chhor do —</option>`+ROWS.map(r=>`<option value="${r.k}" ${r.k===k?'selected':''}>${r.t}</option>`).join('');
+ sheet(kind==='slip'?'Slip se mila':'Screenshots se mila',`${up?`<p class="note" style="margin:0 4px 10px">✓ ${up}/${total} tasveer closing ke saath save</p>`:''}
+${OCR.length?`<p class="note" style="margin:0 4px 10px">Har line check karein: amount theek karein, jagah chunein. Jo nahi chahiye use "Chhor do" rehne dein.</p>
+<div class="grp ocr">${OCR.map((o,i)=>`<div class="ln ${o.k?'on':''}" id="ol${i}"><span class="raw">${esc(o.raw||'—')}</span><select data-oi="${i}" aria-label="Kahan daalein">${opts(o.k)}</select><input class="am" data-oa="${i}" inputmode="decimal" value="${o.a||''}" aria-label="Amount"><input data-od="${i}" value="${esc(o.d)}" placeholder="Description" style="grid-column:1/-1" aria-label="Description"></div>`).join('')}</div>
+<button class="btnP" data-ocradd="1">Chuni hui lines closing mein daalo</button>`:`<div class="empty">Koi amount nahi mila. Tasveer saaf ho, slip seedhi ho, aur roshni achi ho. Figures neeche khud likh dein.</div>`}
+<p class="note" style="margin-top:10px">Scan ghalat bhi ho sakta hai. Har amount khud check karein. Manual entry hamesha chalti hai.</p>`);
+ document.querySelectorAll('[data-oi]').forEach(sel=>sel.addEventListener('change',()=>$('ol'+sel.dataset.oi).classList.toggle('on',!!sel.value)));
+}
+function ocrAdd(){
+ if(CUR&&lockedNow())return flash(ERR.LOCKED);
+ let c=0;S=clean(dataOf(CUR));
+ document.querySelectorAll('[data-oi]').forEach(sel=>{const i=sel.dataset.oi,k=sel.value,a=num(document.querySelector(`[data-oa="${i}"]`).value),d=document.querySelector(`[data-od="${i}"]`).value.trim();
+  if(k&&a){S[k].push({d,a});c++}});
+ if(!c)return flash('Koi line nahi chuni');
+ queueSave(CUR,S);closeSheet();renderClosing();flash(c+' entries add ho gayin ✓');
+}
 
 /* ---------- start ---------- */
 boot();
