@@ -1,5 +1,5 @@
 /* Broasté closing — offline cache. Har update par V badlo. */
-const V='br-v5',FONTS='br-fonts';
+const V='br-v6',FONTS='br-fonts';
 const SHELL=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./icon-maskable.png','./apple-touch-icon.png','./logo.png','./logo-white.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('br-')&&x!==V&&x!==FONTS).map(x=>caches.delete(x)))));self.clients.claim()});
