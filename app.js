@@ -192,7 +192,7 @@ function showTab(t){
 }
 function renderTab(){({home:renderHome,closing:renderClosing,reports:renderReports,summary:renderSummary,admin:()=>renderAdmin(true)})[TAB]()}
 function renderAll(){buildTabs();renderChips();renderTab()}
-function startApp(){$('auth').hidden=true;$('app').hidden=false;CUR=today();buildClosing();buildTabs();showTab('home');showSync()}
+function startApp(){const lb=$('langBtn');if(lb)lb.textContent=(window.BR_LANG||'ru')==='en'?'اردو':'EN';$('auth').hidden=true;$('app').hidden=false;CUR=today();buildClosing();buildTabs();showTab('home');showSync()}
 
 /* ---------- HOME ---------- */
 const IC={cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',up:'<path d="M4 17l6-6 4 4 6-7"/><path d="M14 8h6v6"/>',cash:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',bag:'<path d="M6 7h12l1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/>'};
@@ -377,7 +377,7 @@ function accountHtml(){const u=SES.user;
 <div class="fld"><label for="pNew">Naya (6+)</label><input type="password" id="pNew" autocomplete="new-password"></div></div>
 <button class="btnP" id="pSave">Password badlo</button>
 <div class="grp" style="margin-top:20px"><button class="row act red" id="logoutBtn">Logout</button></div>
-<p class="note" style="text-align:center">Broasté Closing · v10</p>`}
+<p class="note" style="text-align:center">Broasté Closing · v11</p>`}
 async function loadUsers(){try{USERS=await rpc('list_users',{p_token:T()})||[];if(TAB==='admin'&&ASEG==='staff')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 async function loadLog(){try{LOG=await rpc('get_activity',{p_token:T(),p_limit:150})||[];if(TAB==='admin'&&ASEG==='activity')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 function userSheet(id){
@@ -443,6 +443,7 @@ document.addEventListener('click',async e=>{
   case'pSave':try{await rpc('change_password',{p_token:T(),p_old:$('pOld').value,p_new:$('pNew').value});$('pOld').value='';$('pNew').value='';flash('Password badal gaya ✓')}catch(x){flash(errText(x))}return;
   case'logoutBtn':if(armed!==b){armed=b;b.textContent='Pakka logout?';return}return logout();
   case'sync':return sync();
+  case'langBtn':return window.BR_setLang((window.BR_LANG||'ru')==='en'?'ru':'en');
   case'themeBtn':{const o=['auto','light','dark'],c=load('b6_theme','auto');store('b6_theme',o[(o.indexOf(c)+1)%3]);applyTheme();flash({auto:'Auto',light:'Din',dark:'Raat'}[load('b6_theme','auto')]);if(TAB==='admin')renderAdmin(false);return}
   case'scanSlip':return $('fSlip').click();
   case'scanPay':return $('fPay').click();
