@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Broasté closing</title>
-<meta name="description" content="Broasté daily cash closing: gross sales minus Foodpanda, online transfers, delivery charges and daily expense, plus yesterday and other cash, gives net cash in hand.">
+<meta name="description" content="Broasté daily cash closing app: closing entry, saved reports, monthly summary and admin settings. Works offline.">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json?v=2">
@@ -14,172 +14,441 @@
 <meta name="apple-mobile-web-app-title" content="Broasté">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--fill:light-dark(#f2f2f7,#2c2c2e);--ink:light-dark(#000,#fff);--mute:#8e8e93;--sep:light-dark(#e5e5ea,#38383a);--acc:light-dark(#111,#fff);--on:light-dark(#fff,#000);--neg:light-dark(#d70015,#ff6961);--pos:light-dark(#248a3d,#30d158)}
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--fill:light-dark(#f2f2f7,#2c2c2e);--ink:light-dark(#000,#fff);--mute:#8e8e93;--sep:light-dark(#e5e5ea,#38383a);--acc:light-dark(#111,#fff);--on:light-dark(#fff,#000);--neg:light-dark(#d70015,#ff6961);--pos:light-dark(#248a3d,#30d158);--blur:light-dark(rgba(249,249,249,.92),rgba(22,22,24,.92))}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
-input,button{font:inherit;color:inherit}
+input,button,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-
-.top{max-width:560px;margin:auto;padding:calc(10px + env(safe-area-inset-top)) 16px 4px;display:flex;align-items:center;gap:12px}
-.brand{flex:1;display:flex;flex-direction:column;gap:2px}.brand img{height:40px;width:auto;display:block}.brand span{font-size:13px;color:var(--mute);font-weight:600;letter-spacing:.3px}
-.top input{border:0;background:var(--card);border-radius:10px;padding:6px 8px;min-height:36px;font-size:15px;color:var(--ink);font-weight:600}
-
-main{max-width:560px;margin:auto;padding:8px 16px calc(160px + env(safe-area-inset-bottom))}
+[hidden]{display:none!important}
+.wrap{max-width:560px;margin:auto;padding:0 16px}
+.top{padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.brand{flex:1;display:flex;flex-direction:column;gap:2px}.brand img{height:36px;width:auto;display:block}.brand span{font-size:13px;color:var(--mute);font-weight:600}
+.top input[type=date]{border:0;background:var(--card);border-radius:10px;padding:6px 8px;min-height:36px;font-size:15px;font-weight:600}
+h2{font-size:28px;margin:4px 0 12px;letter-spacing:-.4px}
+.lbl{font-size:13px;color:var(--mute);margin:18px 4px 6px;text-transform:uppercase}
 .grp{background:var(--card);border-radius:12px;margin:0 0 14px;overflow:hidden}
-.hd{display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:50px}
-.sg{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-weight:700;color:#fff;font-size:17px;flex:none}
-.m .sg{background:var(--neg)}.p .sg{background:var(--pos)}.g .sg{background:var(--ink);color:var(--card);font-size:12px}
-.hd .t{flex:1;font-weight:600}
-.hd .v{font-weight:600}
-.m .hd .v{color:var(--neg)}.p .hd .v{color:var(--pos)}
-.it{display:flex;align-items:center;gap:8px;padding:0 4px 0 50px;min-height:44px;border-top:.5px solid var(--sep)}
-.it .d{flex:1;color:var(--mute);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.it .a{font-size:15px}
-.it .x{width:44px;height:44px;color:var(--mute);font-size:22px}
-.add{display:flex;gap:6px;padding:8px 10px 10px 50px;border-top:.5px solid var(--sep)}
-.add input{min-height:40px;border:0;background:var(--fill);border-radius:9px;padding:6px 10px;font-size:16px}
-.add .ad{flex:1.3}.add .am{flex:1;text-align:right;font-weight:600}
-.add button{width:40px;height:40px;border-radius:20px;background:var(--acc);color:var(--on);font-size:24px;line-height:1;flex:none}
+.row{display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:48px;border-top:.5px solid var(--sep);width:100%;text-align:left}
+.grp>.row:first-child,.grp>:first-child .row{border-top:0}
+.row .t{flex:1}.row .s{color:var(--mute);font-size:15px}
+.chev::after{content:"›";color:var(--mute);font-size:22px;margin-left:4px}
 .note{font-size:13px;color:var(--mute);margin:-6px 4px 16px}
-.ios{background:var(--card);border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:14px}
-.lbl{font-size:13px;color:var(--mute);margin:18px 4px 6px}
-.hist button{display:flex;justify-content:space-between;width:100%;padding:12px 14px;min-height:46px;border-top:.5px solid var(--sep);text-align:left}
-.hist button:first-child{border-top:0}
-.hist .e{padding:14px;color:var(--mute);font-size:15px}
-.tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-.tools>*{background:var(--card);border-radius:12px;min-height:46px;display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;text-align:center;padding:4px}
-
-.bar{position:fixed;left:0;right:0;bottom:0;background:light-dark(rgba(255,255,255,.9),rgba(28,28,30,.9));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--sep);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
-.bar .in{max-width:560px;margin:auto}
-.net{display:flex;justify-content:space-between;align-items:baseline}
-.net span{font-size:13px;color:var(--mute);font-weight:600}
-.net b{font-size:32px;font-weight:700;letter-spacing:-.5px}
-.bt{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin-top:8px}
-.bt>*{min-height:46px;border-radius:12px;font-weight:600;font-size:16px;display:grid;place-items:center;text-decoration:none}
-.wa{background:#25d366;color:#fff}.cp{background:var(--fill);color:var(--ink)}.sv{background:var(--acc);color:var(--on)}
-.msg{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--card);padding:8px 14px;border-radius:20px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
-.msg.on{opacity:1}
+.neg{color:var(--neg)}.pos{color:var(--pos)}
+main{padding-bottom:calc(200px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
+
+<style>
+.hd{display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:50px}
+.sg{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-weight:700;color:#fff;font-size:17px;flex:none}
+.m .sg{background:var(--neg)}.p .sg{background:var(--pos)}.g .sg{background:var(--ink);color:var(--card);font-size:12px}
+.hd .t{flex:1;font-weight:600}.hd .v{font-weight:600}
+.m .hd .v{color:var(--neg)}.p .hd .v{color:var(--pos)}
+.it{display:flex;align-items:center;gap:8px;padding:0 4px 0 50px;min-height:44px;border-top:.5px solid var(--sep)}
+.it .d{flex:1;color:var(--mute);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .a{font-size:15px}.it .x{width:44px;height:44px;color:var(--mute);font-size:22px}
+.add{display:flex;gap:6px;padding:8px 10px 6px 50px;border-top:.5px solid var(--sep)}
+.add input{min-height:40px;border:0;background:var(--fill);border-radius:9px;padding:6px 10px;font-size:16px}
+.add .ad{flex:1.3}.add .am{flex:1;text-align:right;font-weight:600}
+.add button{width:40px;height:40px;border-radius:20px;background:var(--acc);color:var(--on);font-size:24px;line-height:1;flex:none}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 10px 10px 50px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;background:var(--fill);border-radius:16px;padding:6px 12px;font-size:14px;min-height:32px}
+.bar{position:fixed;left:0;right:0;bottom:calc(56px + env(safe-area-inset-bottom));background:var(--blur);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--sep);padding:8px 16px}
+.bar .in{max-width:528px;margin:auto}
+.net{display:flex;justify-content:space-between;align-items:baseline}
+.net span{font-size:12px;color:var(--mute);font-weight:600}
+.net b{font-size:28px;font-weight:700;letter-spacing:-.5px}
+.bt{display:grid;grid-template-columns:1.5fr 1fr;gap:8px;margin-top:6px}
+.bt>*{min-height:44px;border-radius:12px;font-weight:600;font-size:16px;display:grid;place-items:center;text-decoration:none}
+.wa{background:#25d366;color:#fff}.cp{background:var(--fill);color:var(--ink)}
+.saved{font-size:12px;color:var(--mute);text-align:right;margin-top:2px}
+</style>
+<main class="wrap">
 <div class="top">
-<div class="brand"><picture><source srcset="logo-white.png" media="(prefers-color-scheme: dark)"><img src="logo.png" alt="Broasté"></picture><span>Daily Closing</span></div>
-<input type="date" id="date" aria-label="Date">
+<div class="brand"><picture><source srcset="logo-white.png" media="(prefers-color-scheme: dark)"><img src="logo.png" alt="Broasté"></picture><span id="sub">Daily Closing</span></div>
+<input type="date" id="date" aria-label="Closing date">
 </div>
-
-<main>
 <div id="iosTip"></div>
-<div id="list"></div>
-<p class="note">Description likhna zaroori nahi. Amount likh kar + dabao.</p>
 
-<p class="lbl">PURANI CLOSINGS</p>
-<div class="grp hist" id="hist"></div>
-<div class="tools">
-<button id="newBtn">Naya din</button>
-<button id="bkBtn">Backup</button>
-<label>Restore<input type="file" id="rsIn" accept=".json,application/json" hidden></label>
-</div>
+<!-- CLOSING -->
+<section id="tab-closing">
+<div id="list"></div>
+<p class="note">Har cheez khud save hoti hai. Description likhna zaroori nahi.</p>
+<div class="bar" id="bar"><div class="in">
+<div class="net"><span>NET CASH IN HAND</span><b id="net">Rs. 0</b></div>
+<div class="bt"><a class="wa" id="wa" href="#" target="_blank" rel="noopener">WhatsApp par bhejo</a><button class="cp" id="copy">Copy</button></div>
+</div></div>
+</section>
+
+<style>
+.month{display:flex;justify-content:space-between;align-items:baseline;margin:18px 4px 6px}
+.month b{font-size:13px;color:var(--mute);text-transform:uppercase;font-weight:500}
+.month span{font-size:13px;color:var(--mute)}
+.day .dt{font-weight:600}.day .wd{font-size:13px;color:var(--mute);display:block;font-weight:400}
+.empty{padding:30px 16px;text-align:center;color:var(--mute)}
+.search{width:100%;border:0;background:light-dark(#e3e3e8,#1c1c1e);border-radius:10px;padding:9px 12px;font-size:16px;margin-bottom:4px}
+</style>
+<!-- REPORTS -->
+<section id="tab-reports" hidden>
+<h2>Reports</h2>
+<input class="search" id="q" type="search" placeholder="Search: date ya description (jaise Bun)">
+<div id="repList"></div>
+</section>
+
+<style>
+.sheet{position:fixed;inset:0;background:#0006;z-index:20;display:flex;align-items:flex-end}
+.sheet .pn{background:var(--bg);width:100%;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:8px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet .gr{width:36px;height:5px;border-radius:3px;background:var(--sep);margin:4px auto 10px}
+.sheet .tt{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.sheet .tt b{font-size:20px}
+.sheet pre{white-space:pre-wrap;font:15px/1.5 -apple-system,system-ui,sans-serif;background:var(--card);border-radius:12px;padding:14px;margin:0 0 12px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acts>*{min-height:46px;border-radius:12px;font-weight:600;display:grid;place-items:center;text-decoration:none;background:var(--card);color:var(--ink)}
+.acts .wa{background:#25d366;color:#fff}.acts .del{color:var(--neg)}
+.lnk{color:var(--acc);font-weight:600;font-size:17px;padding:8px}
+</style>
+<div class="sheet" id="sheet" hidden><div class="pn" role="dialog" aria-modal="true">
+<div class="gr"></div>
+<div class="tt"><b id="shT"></b><button class="lnk" id="shClose">Done</button></div>
+<div id="shBody"></div>
+</div></div>
+
+<style>
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.kpi div{background:var(--card);border-radius:12px;padding:12px 14px}
+.kpi span{font-size:13px;color:var(--mute);display:block}
+.kpi b{font-size:22px;letter-spacing:-.3px}
+.bars .br{display:grid;grid-template-columns:52px 1fr 76px;align-items:center;gap:8px;padding:6px 14px;font-size:14px}
+.bars .tr{height:10px;background:var(--fill);border-radius:5px;overflow:hidden}
+.bars .tr i{display:block;height:100%;background:var(--acc);border-radius:5px}
+.bars .br b{text-align:right;font-weight:600}
+.mp{display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:12px;padding:4px;margin-bottom:14px}
+.mp button{width:44px;height:40px;font-size:22px;color:var(--acc)}
+.mp b{font-size:17px}
+</style>
+<!-- SUMMARY -->
+<section id="tab-summary" hidden>
+<h2>Summary</h2>
+<div class="mp"><button id="mPrev" aria-label="Pichla mahina">‹</button><b id="mName"></b><button id="mNext" aria-label="Agla mahina">›</button></div>
+<div id="sumBody"></div>
+</section>
+
+<style>
+.lock{text-align:center;padding:30px 10px}
+.lock p{color:var(--mute);margin:6px 0 18px}
+.dots{display:flex;justify-content:center;gap:14px;margin-bottom:24px}
+.dots i{width:14px;height:14px;border-radius:7px;border:1.5px solid var(--ink)}
+.dots i.f{background:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:16px;justify-content:center}
+.pad button{width:72px;height:72px;border-radius:36px;background:var(--card);font-size:28px;font-weight:500}
+.pad .e{background:none}
+.fld{display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:48px;border-top:.5px solid var(--sep)}
+.grp>.fld:first-child{border-top:0}
+.fld label{flex:1}
+.fld input[type=text],.fld input[type=number]{flex:1.4;border:0;background:var(--fill);border-radius:9px;padding:8px 10px;font-size:16px;text-align:right}
+.tog{appearance:none;width:51px;height:31px;border-radius:16px;background:var(--fill);position:relative;flex:none;cursor:pointer;transition:background .2s}
+.tog::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:14px;background:#fff;box-shadow:0 2px 4px #0003;transition:left .2s}
+.tog:checked{background:var(--pos)}.tog:checked::after{left:22px}
+.act{color:var(--acc);font-weight:500}.act.red{color:var(--neg)}
+.pre{padding:8px 14px 12px;border-top:.5px solid var(--sep)}
+.pre b{font-size:15px;display:block;margin-bottom:4px}
+.pre input{width:100%;border:0;background:var(--fill);border-radius:9px;padding:8px 10px;font-size:15px}
+</style>
+<!-- ADMIN -->
+<section id="tab-admin" hidden>
+<h2>Admin</h2>
+<div id="adminBody"></div>
+</section>
 </main>
 
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--blur);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--sep);padding-bottom:env(safe-area-inset-bottom);display:flex;justify-content:center;z-index:10}
+.tabs .in{display:grid;grid-template-columns:repeat(4,1fr);width:100%;max-width:560px}
+.tabs button{height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:var(--mute)}
+.tabs button[aria-selected=true]{color:var(--acc)}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.msg{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--card);padding:8px 14px;border-radius:20px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;white-space:nowrap}
+.msg.on{opacity:1}
+.off{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;background:var(--fill);color:var(--mute);font-size:12px;padding:4px 10px;border-radius:12px;z-index:11}
+</style>
+<nav class="tabs" role="tablist"><div class="in">
+<button role="tab" data-tab="closing" aria-selected="true"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Closing</button>
+<button role="tab" data-tab="reports" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Reports</button>
+<button role="tab" data-tab="summary" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>Summary</button>
+<button role="tab" data-tab="admin" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Admin</button>
+</div></nav>
 <div class="msg" id="msg"></div>
-<div class="bar"><div class="in">
-<div class="net"><span>NET CASH IN HAND</span><b id="net">Rs. 0</b></div>
-<div class="bt">
-<a class="wa" id="wa" href="#" target="_blank" rel="noopener">WhatsApp</a>
-<button class="cp" id="copy">Copy</button>
-<button class="sv" id="save">Save</button>
-</div>
-</div></div>
+<div class="off" id="off" hidden>Offline</div>
 
 <script>
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROWS=[
- {k:'gross',t:'Gross Sales',s:'g',ph:'Description'},
- {k:'fp',t:'Foodpanda Sales',s:'m',ph:'Description'},
- {k:'online',t:'Online Transfers',s:'m',ph:'Card / Easypaisa'},
- {k:'dc',t:'Delivery Charges',s:'m',ph:'Description'},
- {k:'exp',t:'Daily Expense',s:'m',ph:'Staff, Bun, Bill…'},
- {k:'yest',t:'Add Yesterday Cash',s:'p',ph:'Description'},
- {k:'other',t:'Add Other Cash',s:'p',ph:'Description'}
+ {k:'gross',t:'Gross Sales',s:'g'},
+ {k:'fp',t:'Foodpanda Sales',s:'m'},
+ {k:'online',t:'Online Transfers',s:'m'},
+ {k:'dc',t:'Delivery Charges',s:'m'},
+ {k:'exp',t:'Daily Expense',s:'m'},
+ {k:'yest',t:'Add Yesterday Cash',s:'p'},
+ {k:'other',t:'Add Other Cash',s:'p'}
 ];
-/* dukaan ka din: subah 6 baje se pehle ki closing pichli date ki */
-const today=()=>{const d=new Date();if(d.getHours()<6)d.setDate(d.getDate()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const fmtDate=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})};
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const DEF={title:'BROASTÉ – DAILY CLOSING',branch:'',dayStart:6,showDesc:true,pin:null,presets:{gross:[],fp:[],online:['Card','Easypaisa','JazzCash','Bank'],dc:['FoodGo'],exp:['Staff','Khana','Bun','Bijli bill','Gas','Rider'],yest:['Rider pending'],other:[]}};
+let CFG=Object.assign({},DEF,load('br4_cfg',{}));CFG.presets=Object.assign({},DEF.presets,CFG.presets||{});
+const saveCfg=()=>store('br4_cfg',CFG);
+
+const pad2=x=>String(x).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const today=()=>{const d=new Date();if(d.getHours()<(+CFG.dayStart||0))d.setDate(d.getDate()-1);return ymd(d)};
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmtDate=s=>pd(s).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
 const n=x=>Math.round(x).toLocaleString('en-PK');
 const num=s=>{s=String(s||'').replace(/,/g,'');let t=0;for(const m of s.matchAll(/([+-]?)(\d+(?:\.\d+)?)/g))t+=(m[1]==='-'?-1:1)*parseFloat(m[2]);return t};
-const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const blank=d=>{const o={date:d||today()};for(const r of ROWS)o[r.k]=[];return o};
-/* purane version ka data naye format mein */
-const up=o=>{o=o||{};const x=blank(o.date);for(const r of ROWS){const v=o[r.k];if(Array.isArray(v))x[r.k]=v.filter(i=>i&&+i.a).map(i=>({d:String(i.d||''),a:+i.a}));else if(v&&num(v))x[r.k]=[{d:'',a:num(v)}]}return x};
+const up=o=>{o=o||{};const x=blank(o.date);for(const r of ROWS){const v=o[r.k];if(Array.isArray(v))x[r.k]=v.filter(i=>i&&+i.a).map(i=>({d:String(i.d||''),a:+i.a}));else if(v&&num(v))x[r.k]=[{d:'',a:num(v)}]}if(o.at)x.at=o.at;return x};
+const isEmpty=c=>ROWS.every(r=>!c[r.k].length);
 
-let hist=load('br3_hist',null);
-if(!Array.isArray(hist)){hist=(load('br2_hist',[])||[]).map(up);store('br3_hist',hist)}
-let S=load('br3_draft',null);S=S?up(S):up(load('br2_draft',{date:today()}));
+/* sab closings: {date: closing} — purane versions ka data bhi le aao */
+let DB=load('br4_db',null);
+if(!DB){DB={};for(const k of['br2_hist','br3_hist']){for(const c of load(k,[])||[])if(c&&c.date)DB[c.date]=up(c)}const dr=load('br3_draft',null);if(dr&&dr.date&&!DB[dr.date]&&!isEmpty(up(dr)))DB[dr.date]=up(dr);store('br4_db',DB)}
+const persist=()=>store('br4_db',DB);
+let S=DB[today()]?up(DB[today()]):blank();
 
 const sum=a=>a.reduce((t,i)=>t+(+i.a||0),0);
 function calc(D){const v={};for(const r of ROWS)v[r.k]=sum(D[r.k]||[]);v.net=v.gross-v.fp-v.online-v.dc-v.exp+v.yest+v.other;return v}
-function report(D,v){
- const out=['*BROASTÉ – DAILY CLOSING*','Date: '+fmtDate(D.date),''];
+function report(D){
+ const v=calc(D),out=['*'+CFG.title+'*'];
+ if(CFG.branch)out.push(CFG.branch);
+ out.push('Date: '+fmtDate(D.date),'');
  for(const r of ROWS){
   if(r.k==='yest')out.push('');
   out.push(`${r.t}: ${r.s==='m'?'('+n(v[r.k])+')':n(v[r.k])}`);
   const it=D[r.k]||[];
-  if(it.some(i=>i.d))for(const i of it)out.push(`   • ${i.d||'—'}: ${n(i.a)}`);
+  if(CFG.showDesc&&it.some(i=>i.d))for(const i of it)out.push(`   • ${i.d||'—'}: ${n(i.a)}`);
  }
  out.push('','*Net Cash in Hand: Rs. '+n(v.net)+'*');
  return out.join('\n');
 }
+const waLink=D=>'https://wa.me/?text='+encodeURIComponent(report(D));
+const flash=t=>{const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(flash.t);flash.t=setTimeout(()=>m.classList.remove('on'),1800)};
+const copy=async t=>{try{await navigator.clipboard.writeText(t);flash('Copy ho gaya ✓')}catch(e){flash('Copy nahi hua')}};
 
-$('list').innerHTML=ROWS.map(r=>`<section class="grp ${r.s}">
+/* ---------- CLOSING ---------- */
+function buildClosing(){
+ $('list').innerHTML=ROWS.map(r=>`<section class="grp ${r.s}">
 <div class="hd"><span class="sg">${r.s==='m'?'−':r.s==='p'?'+':'Rs'}</span><span class="t">${r.t}</span><span class="v" id="v_${r.k}">0</span></div>
 <div id="l_${r.k}"></div>
-<form class="add" data-k="${r.k}"><input class="ad" id="d_${r.k}" placeholder="${r.ph}" autocomplete="off" enterkeyhint="next"><input class="am" id="a_${r.k}" inputmode="decimal" placeholder="Amount" autocomplete="off" enterkeyhint="done"><button type="submit" aria-label="Add ${r.t}">+</button></form>
+<form class="add" data-k="${r.k}"><input class="ad" id="d_${r.k}" placeholder="Description" autocomplete="off" enterkeyhint="next"><input class="am" id="a_${r.k}" inputmode="decimal" placeholder="Amount" autocomplete="off" enterkeyhint="done"><button type="submit" aria-label="Add ${r.t}">+</button></form>
+<div class="chips" id="c_${r.k}"></div>
 </section>`).join('');
-
-function render(){
+ renderChips();
+}
+function renderChips(){for(const r of ROWS){const p=CFG.presets[r.k]||[];$('c_'+r.k).innerHTML=p.map(x=>`<button data-chip="${r.k}">${esc(x)}</button>`).join('');$('c_'+r.k).hidden=!p.length}}
+function saveS(){S.at=Date.now();if(isEmpty(S))delete DB[S.date];else DB[S.date]=JSON.parse(JSON.stringify(S));persist()}
+function renderClosing(){
  const v=calc(S);
  for(const r of ROWS){
   $('v_'+r.k).textContent=r.s==='m'?'('+n(v[r.k])+')':n(v[r.k]);
   $('l_'+r.k).innerHTML=S[r.k].map((i,ix)=>`<div class="it"><span class="d">${esc(i.d||'—')}</span><span class="a">${n(i.a)}</span><button class="x" data-k="${r.k}" data-i="${ix}" aria-label="Hatao">×</button></div>`).join('');
  }
- $('net').textContent='Rs. '+n(v.net);
- $('net').style.color=v.net<0?'var(--neg)':'';
- $('wa').href='https://wa.me/?text='+encodeURIComponent(report(S,v));
- store('br3_draft',S);
+ $('net').textContent='Rs. '+n(v.net);$('net').className=v.net<0?'neg':'';
+ $('wa').href=waLink(S);
+ $('date').value=S.date;
+ $('sub').textContent='Daily Closing · '+fmtDate(S.date);
 }
-function renderHist(){
- const h=[...hist].sort((a,b)=>a.date<b.date?1:-1);
- $('hist').innerHTML=h.length?h.map(x=>`<button data-d="${esc(x.date)}"><span>${fmtDate(x.date)}</span><b>Rs. ${n(calc(x).net)}</b></button>`).join(''):'<div class="e">Abhi koi closing save nahi hui.</div>';
-}
-const flash=t=>{const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(flash.t);flash.t=setTimeout(()=>m.classList.remove('on'),1800)};
+function openDate(d){S=DB[d]?up(DB[d]):blank(d);renderClosing()}
 
 document.addEventListener('submit',e=>{
  const f=e.target.closest('.add');if(!f)return;e.preventDefault();
  const k=f.dataset.k,a=num($('a_'+k).value);
  if(!a){$('a_'+k).focus();return}
- S[k].push({d:$('d_'+k).value.trim(),a});$('a_'+k).value='';$('d_'+k).value='';render();$('d_'+k).focus();
+ S[k].push({d:$('d_'+k).value.trim(),a});$('a_'+k).value='';$('d_'+k).value='';saveS();renderClosing();$('d_'+k).focus();
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('ad')){e.preventDefault();e.target.nextElementSibling.focus()}});
-document.addEventListener('click',e=>{
- const x=e.target.closest('.x');if(x){S[x.dataset.k].splice(+x.dataset.i,1);render();return}
- const h=e.target.closest('[data-d]');if(h){const c=hist.find(z=>z.date===h.dataset.d);if(c){S=up(JSON.parse(JSON.stringify(c)));$('date').value=S.date;render();scrollTo({top:0,behavior:'smooth'})}}
+$('date').addEventListener('change',e=>{if(e.target.value)openDate(e.target.value)});
+$('copy').addEventListener('click',()=>copy(report(S)));
+
+/* ---------- REPORTS ---------- */
+const MN=d=>pd(d).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+function renderReports(){
+ const q=$('q').value.trim().toLowerCase();
+ let ds=Object.keys(DB).sort().reverse();
+ if(q)ds=ds.filter(d=>fmtDate(d).toLowerCase().includes(q)||d.includes(q)||ROWS.some(r=>DB[d][r.k].some(i=>(i.d||'').toLowerCase().includes(q))));
+ if(!ds.length){$('repList').innerHTML=`<div class="empty">${q?'Kuch nahi mila.':'Abhi koi closing nahi. Closing tab mein entry karte hi yahan aa jayegi.'}</div>`;return}
+ let h='',cur='';
+ for(const d of ds){
+  const m=MN(d);
+  if(m!==cur){if(cur)h+='</div>';const tot=ds.filter(x=>MN(x)===m).reduce((t,x)=>t+calc(DB[x]).net,0);h+=`<div class="month"><b>${m}</b><span>Rs. ${n(tot)}</span></div><div class="grp">`;cur=m}
+  const v=calc(DB[d]);
+  h+=`<button class="row day chev" data-open="${d}"><span class="t"><span class="dt">${fmtDate(d)}</span><span class="wd">${pd(d).toLocaleDateString('en-GB',{weekday:'long'})} · Sale ${n(v.gross)}</span></span><b class="${v.net<0?'neg':''}">${n(v.net)}</b></button>`;
+ }
+ $('repList').innerHTML=h+'</div>';
+}
+$('q').addEventListener('input',renderReports);
+function sheet(t,html){$('shT').textContent=t;$('shBody').innerHTML=html;$('sheet').hidden=false}
+const closeSheet=()=>{$('sheet').hidden=true};
+$('shClose').addEventListener('click',closeSheet);
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+function openReport(d){
+ const c=DB[d];if(!c)return;
+ sheet(fmtDate(d),`<pre>${esc(report(c))}</pre><div class="acts">
+<a class="wa" href="${esc(waLink(c))}" target="_blank" rel="noopener">WhatsApp</a><button data-rc="${d}">Copy</button>
+<button data-edit="${d}">Edit karo</button><button class="del" data-del="${d}">Delete</button></div>`);
+}
+
+/* ---------- SUMMARY ---------- */
+let MON=today().slice(0,7);
+function renderSummary(){
+ const [y,m]=MON.split('-').map(Number);
+ $('mName').textContent=new Date(y,m-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+ const ds=Object.keys(DB).filter(d=>d.startsWith(MON)).sort();
+ if(!ds.length){$('sumBody').innerHTML='<div class="empty">Is mahine ki koi closing nahi.</div>';return}
+ const T={};for(const r of ROWS)T[r.k]=0;T.net=0;
+ const per=ds.map(d=>{const v=calc(DB[d]);for(const k in T)T[k]+=v[k];return[d,v.net]});
+ const best=per.reduce((a,b)=>b[1]>a[1]?b:a);
+ const mx=Math.max(...per.map(p=>Math.abs(p[1])),1);
+ const ex={};for(const d of ds)for(const i of DB[d].exp){const k=(i.d||'Baghair detail').trim();ex[k]=(ex[k]||0)+i.a}
+ const exs=Object.entries(ex).sort((a,b)=>b[1]-a[1]).slice(0,6),emx=exs.length?exs[0][1]:1;
+ $('sumBody').innerHTML=`<div class="kpi">
+<div><span>Net cash (total)</span><b>${n(T.net)}</b></div>
+<div><span>Gross sales</span><b>${n(T.gross)}</b></div>
+<div><span>Roz ka average net</span><b>${n(T.net/ds.length)}</b></div>
+<div><span>Closings</span><b>${ds.length} din</b></div>
+</div>
+<p class="lbl">Mahine ka hisaab</p>
+<div class="grp">${ROWS.map(r=>`<div class="row"><span class="t">${r.t}</span><b class="${r.s==='m'?'neg':r.s==='p'?'pos':''}">${r.s==='m'?'('+n(T[r.k])+')':n(T[r.k])}</b></div>`).join('')}
+<div class="row"><span class="t"><b>Net Cash in Hand</b></span><b>${n(T.net)}</b></div></div>
+<p class="lbl">Roz ka net cash · sab se zyada ${fmtDate(best[0])}</p>
+<div class="grp bars" style="padding:6px 0">${per.map(([d,v])=>`<div class="br"><span>${pd(d).getDate()} ${pd(d).toLocaleDateString('en-GB',{month:'short'})}</span><span class="tr"><i style="width:${Math.max(2,Math.abs(v)/mx*100)}%${v<0?';background:var(--neg)':''}"></i></span><b>${n(v)}</b></div>`).join('')}</div>
+${exs.length?`<p class="lbl">Sab se bare kharche</p><div class="grp bars" style="padding:6px 0">${exs.map(([k,v])=>`<div class="br" style="grid-template-columns:96px 1fr 76px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(k)}</span><span class="tr"><i style="width:${v/emx*100}%;background:var(--neg)"></i></span><b>${n(v)}</b></div>`).join('')}</div>`:''}
+<button class="row grp" id="csvBtn" style="justify-content:center;color:var(--acc);font-weight:600">Is mahine ki Excel (CSV) file</button>`;
+}
+const shiftMon=k=>{const[y,m]=MON.split('-').map(Number);const d=new Date(y,m-1+k,1);MON=d.getFullYear()+'-'+pad2(d.getMonth()+1);renderSummary()};
+$('mPrev').addEventListener('click',()=>shiftMon(-1));$('mNext').addEventListener('click',()=>shiftMon(1));
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+function csv(){
+ const ds=Object.keys(DB).filter(d=>d.startsWith(MON)).sort();
+ const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+ const lines=[['Date',...ROWS.map(r=>r.t),'Net Cash in Hand','Details'].map(q).join(',')];
+ for(const d of ds){const v=calc(DB[d]);lines.push([d,...ROWS.map(r=>v[r.k]),v.net,ROWS.flatMap(r=>DB[d][r.k].filter(i=>i.d).map(i=>r.t+': '+i.d+' '+i.a)).join('; ')].map(q).join(','))}
+ download('broaste-'+MON+'.csv','\ufeff'+lines.join('\n'),'text/csv');
+}
+
+/* ---------- ADMIN ---------- */
+let unlocked=false,entry='',pinMode='check',firstPin='';
+async function hash(p){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('broaste:'+p));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return 'p'+p}}
+function lockScreen(title,sub){
+ $('adminBody').innerHTML=`<div class="lock"><b style="font-size:20px">${title}</b><p>${sub}</p><div class="dots">${[0,1,2,3].map(i=>`<i class="${i<entry.length?'f':''}"></i>`).join('')}</div>
+<div class="pad">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button data-pin="${k}">${k}</button>`).join('')}</div></div>`;
+}
+function renderAdmin(){
+ if(CFG.pin&&!unlocked){pinMode='check';lockScreen('Admin PIN','4 digit PIN daalo');return}
+ if(pinMode==='set1'){lockScreen('Naya PIN','4 digit PIN chuno');return}
+ if(pinMode==='set2'){lockScreen('PIN dobara','Confirm karne ke liye dobara daalo');return}
+ const cnt=Object.keys(DB).length;
+ $('adminBody').innerHTML=`
+<p class="lbl">Report</p>
+<div class="grp">
+<div class="fld"><label for="cTitle">Report ka title</label><input type="text" id="cTitle" value="${esc(CFG.title)}"></div>
+<div class="fld"><label for="cBranch">Branch / note</label><input type="text" id="cBranch" value="${esc(CFG.branch)}" placeholder="Optional"></div>
+<div class="fld"><label for="cDesc">Report mein description</label><input type="checkbox" class="tog" id="cDesc" ${CFG.showDesc?'checked':''}></div>
+</div>
+<p class="lbl">Din ka hisaab</p>
+<div class="grp"><div class="fld"><label for="cDay">Closing is waqt tak pichle din ki (subah)</label><input type="number" id="cDay" min="0" max="12" value="${+CFG.dayStart}" style="flex:.4"></div></div>
+<p class="note">Abhi: raat 12 se subah ${+CFG.dayStart} baje tak ki entry pichli date mein jati hai.</p>
+<p class="lbl">Jaldi wale buttons (comma se alag)</p>
+<div class="grp">${ROWS.map(r=>`<div class="pre"><b>${r.t}</b><input type="text" data-pre="${r.k}" value="${esc((CFG.presets[r.k]||[]).join(', '))}" placeholder="jaise Staff, Bun"></div>`).join('')}</div>
+<p class="lbl">Security</p>
+<div class="grp">
+<button class="row act" id="pinSet">${CFG.pin?'PIN badlo':'Admin PIN lagao'}</button>
+${CFG.pin?'<button class="row act red" id="pinOff">PIN hatao</button><button class="row act" id="lockNow">Abhi lock karo</button>':''}
+</div>
+<p class="lbl">Data · ${cnt} closings is phone mein</p>
+<div class="grp">
+<button class="row act" id="bk">Backup download karo</button>
+<label class="row act" style="cursor:pointer">Backup restore karo<input type="file" id="rs" accept=".json,application/json" hidden></label>
+<button class="row act red" id="wipe">Saara data delete karo</button>
+</div>
+<p class="note">Data sirf is phone mein hai, internet ki zaroorat nahi. Hafte mein ek dafa backup zaroor download karein. App delete karne se data bhi chala jata hai.</p>
+<p class="note" style="text-align:center">Broasté Closing · v5</p>`;
+}
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.id==='cTitle'){CFG.title=t.value.trim()||DEF.title;saveCfg();flash('Save ✓')}
+ else if(t.id==='cBranch'){CFG.branch=t.value.trim();saveCfg();flash('Save ✓')}
+ else if(t.id==='cDesc'){CFG.showDesc=t.checked;saveCfg()}
+ else if(t.id==='cDay'){CFG.dayStart=Math.max(0,Math.min(12,+t.value||0));saveCfg();renderAdmin();flash('Save ✓')}
+ else if(t.dataset.pre){CFG.presets[t.dataset.pre]=t.value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,15);saveCfg();renderChips();flash('Save ✓')}
+ else if(t.id==='rs')restore(t);
 });
-$('date').addEventListener('change',e=>{const d=e.target.value;if(!d)return;const c=hist.find(z=>z.date===d);S=c?up(JSON.parse(JSON.stringify(c))):blank(d);render()});
-$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(report(S,calc(S)));flash('Copy ho gaya ✓')}catch(e){flash('Copy nahi hua')}});
-$('save').addEventListener('click',()=>{hist=hist.filter(z=>z.date!==S.date);hist.push(JSON.parse(JSON.stringify(S)));flash(store('br3_hist',hist)?'Save ho gaya ✓':'Save nahi hua');renderHist()});
-$('newBtn').addEventListener('click',()=>{const b=$('newBtn');if(!b.dataset.s){b.dataset.s=1;b.textContent='Pakka?';setTimeout(()=>{delete b.dataset.s;b.textContent='Naya din'},3000);return}delete b.dataset.s;b.textContent='Naya din';S=blank();$('date').value=S.date;render();flash('Naya din')});
-$('bkBtn').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(hist,null,1)],{type:'application/json'}));a.download='broaste-closings-'+today()+'.json';document.body.appendChild(a);a.click();a.remove()});
-$('rsIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d))throw 0;let c=0;for(const r of d)if(r&&/^\d{4}-\d\d-\d\d$/.test(r.date)){hist=hist.filter(z=>z.date!==r.date);hist.push(up(r));c++}store('br3_hist',hist);renderHist();flash(c+' restore ✓')}catch(x){flash('File sahi nahi')}e.target.value=''});
+async function restore(t){
+ const f=t.files[0];if(!f)return;
+ try{const d=JSON.parse(await f.text());const arr=Array.isArray(d)?d:Array.isArray(d.closings)?d.closings:Object.values(d.db||d);let c=0;
+  for(const r of arr)if(r&&/^\d{4}-\d\d-\d\d$/.test(r.date)){DB[r.date]=up(r);c++}
+  if(d.cfg&&!Array.isArray(d)){Object.assign(CFG,d.cfg,{pin:CFG.pin});saveCfg();renderChips()}
+  persist();flash(c+' closings restore ✓');renderAdmin()}catch(x){flash('Ye file sahi nahi')}
+ t.value='';
+}
+let wipeArm=0;
+async function pinKey(k){
+ if(k==='⌫')entry=entry.slice(0,-1);else if(entry.length<4)entry+=k;
+ renderAdmin();
+ if(entry.length<4)return;
+ const p=entry;entry='';
+ if(pinMode==='check'){if(await hash(p)===CFG.pin){unlocked=true;renderAdmin()}else{flash('Ghalat PIN');renderAdmin()}}
+ else if(pinMode==='set1'){firstPin=p;pinMode='set2';renderAdmin()}
+ else if(pinMode==='set2'){if(p===firstPin){CFG.pin=await hash(p);saveCfg();unlocked=true;flash('PIN lag gaya ✓')}else flash('PIN match nahi hua');pinMode='';firstPin='';renderAdmin()}
+}
 
+/* ---------- clicks ---------- */
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button,label');if(!b)return;
+ const D=b.dataset;
+ if(D.tab)return showTab(D.tab);
+ if(D.chip){$('d_'+D.chip).value=b.textContent;$('a_'+D.chip).focus();return}
+ if(b.classList.contains('x')){S[D.k].splice(+D.i,1);saveS();renderClosing();return}
+ if(D.open)return openReport(D.open);
+ if(D.rc)return copy(report(DB[D.rc]));
+ if(D.edit){closeSheet();openDate(D.edit);showTab('closing');return}
+ if(D.del){
+  if(CFG.pin&&!unlocked){closeSheet();showTab('admin');flash('Pehle admin PIN daalo');return}
+  if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Pakka delete?';return}
+  delete DB[D.del];persist();if(S.date===D.del)S=blank(S.date);closeSheet();renderReports();renderClosing();flash('Delete ho gaya');return}
+ if(D.pin!==undefined)return pinKey(D.pin);
+ if(b.id==='csvBtn')return csv();
+ if(b.id==='pinSet'){pinMode='set1';entry='';renderAdmin();return}
+ if(b.id==='pinOff'){CFG.pin=null;saveCfg();renderAdmin();flash('PIN hat gaya');return}
+ if(b.id==='lockNow'){unlocked=false;renderAdmin();return}
+ if(b.id==='bk')return download('broaste-backup-'+today()+'.json',JSON.stringify({app:'broaste',v:5,closings:Object.values(DB),cfg:Object.assign({},CFG,{pin:null})},null,1),'application/json');
+ if(b.id==='wipe'){
+  if(Date.now()-wipeArm>4000){wipeArm=Date.now();b.textContent='Pakka? Saari closings mit jayengi — dobara dabao';return}
+  DB={};persist();S=blank();renderClosing();renderAdmin();flash('Saara data delete');return}
+});
+
+/* ---------- tabs ---------- */
+function showTab(t){
+ for(const x of['closing','reports','summary','admin'])$('tab-'+x).hidden=x!==t;
+ document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+ $('date').hidden=t!=='closing';
+ if(t==='reports')renderReports();
+ if(t==='summary')renderSummary();
+ if(t==='admin'){if(!CFG.pin)unlocked=true;renderAdmin()}
+ if(t==='closing')renderClosing();
+ scrollTo(0,0);
+}
+
+/* offline / install */
+const net=()=>{$('off').hidden=navigator.onLine};addEventListener('online',net);addEventListener('offline',net);net();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-if(ios&&!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))$('iosTip').innerHTML='<div class="ios"><b>Install:</b> Share ⬆️ → Add to Home Screen → Add</div>';
+if(ios&&!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))$('iosTip').innerHTML='<div class="grp" style="padding:12px 14px;font-size:14px"><b>Install:</b> Share ⬆️ → Add to Home Screen → Add</div>';
 
-$('date').value=S.date;render();renderHist();
+buildClosing();renderClosing();
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!sessionStorage.getItem('brUpd')){sessionStorage.setItem('brUpd',1);location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{});}
 }
 </script>
