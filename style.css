@@ -193,3 +193,88 @@ input,select,textarea{font-size:16px!important}
 .lg-d{display:none!important}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .lg-l{display:none!important}:root:not([data-theme=light]) .lg-d{display:block!important}}
 :root[data-theme=dark] .lg-l{display:none!important}:root[data-theme=dark] .lg-d{display:block!important}
+
+/* ---- v8 motion ---- */
+:root{--ease:cubic-bezier(.2,.85,.25,1);--spring:cubic-bezier(.34,1.4,.5,1)}
+@keyframes tabIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes sheetDown{to{transform:translateY(100%)}}
+@keyframes fadeOut{to{opacity:0}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes itemIn{from{opacity:0;transform:translateX(-10px);background:light-dark(#eafaf0,#0f2416)}to{opacity:1;transform:none}}
+@keyframes shine{from{transform:translateX(-120%) skewX(-20deg)}to{transform:translateX(320%) skewX(-20deg)}}
+@keyframes shimmer{from{background-position:-200px 0}to{background-position:200px 0}}
+@keyframes floatIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+main>section:not([hidden]){animation:tabIn .32s var(--ease)}
+#tab-home:not([hidden])>*{animation:rise .5s var(--ease) both}
+#tab-home>:nth-child(2){animation-delay:.04s}#tab-home>:nth-child(3){animation-delay:.09s}#tab-home>:nth-child(4){animation-delay:.13s}#tab-home>:nth-child(5){animation-delay:.16s}#tab-home>:nth-child(6){animation-delay:.19s}#tab-home>:nth-child(7){animation-delay:.22s}
+.wg>div{animation:rise .5s var(--ease) both}.wg>div:nth-child(2){animation-delay:.06s}.wg>div:nth-child(3){animation-delay:.12s}.wg>div:nth-child(4){animation-delay:.18s}
+#list>.grp{animation:rise .45s var(--ease) both}
+#list>.grp:nth-child(2){animation-delay:.03s}#list>.grp:nth-child(3){animation-delay:.06s}#list>.grp:nth-child(4){animation-delay:.09s}#list>.grp:nth-child(5){animation-delay:.12s}#list>.grp:nth-child(6){animation-delay:.15s}#list>.grp:nth-child(7){animation-delay:.18s}
+.today::before{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent);animation:shine 1.6s .4s var(--ease) both;pointer-events:none}
+.bars .tr i{transform-origin:left;animation:grow .7s var(--ease) both}
+.bars .br:nth-child(2) .tr i{animation-delay:.04s}.bars .br:nth-child(3) .tr i{animation-delay:.08s}.bars .br:nth-child(4) .tr i{animation-delay:.12s}.bars .br:nth-child(5) .tr i{animation-delay:.16s}.bars .br:nth-child(6) .tr i{animation-delay:.2s}.bars .br:nth-child(7) .tr i{animation-delay:.24s}
+.wg .pr i{transform-origin:left;animation:grow .9s .3s var(--ease) both}
+.it.new{animation:itemIn .45s var(--ease)}
+button,a.wa,.cp,.scan button,.row{transition:transform .15s var(--ease),background-color .2s,opacity .2s}
+button:active,a.wa:active{transform:scale(.96)}
+.row:active{transform:none;background:var(--fill)}
+.add button:active{transform:scale(.85) rotate(90deg)}
+.tabs button[aria-selected=true] svg{animation:pop .35s var(--spring)}
+.tabs button{transition:color .2s}
+.sheet:not([hidden]){animation:fade .2s ease}
+.sheet:not([hidden]) .pn{animation:sheetUp .38s var(--ease)}
+.sheet.closing{animation:fadeOut .22s ease forwards}
+.sheet.closing .pn{animation:sheetDown .24s ease-in forwards}
+.msg{transform:translate(-50%,-12px) scale(.95);transition:opacity .25s,transform .35s var(--spring)}
+.msg.on{transform:translate(-50%,0) scale(1)}
+.sync i{transition:background .3s}
+.sync.busy i{animation:pop 1s infinite}
+.net b,.today .big{transition:color .3s}
+.authIn>*{animation:floatIn .6s var(--ease) both}
+.authIn>:nth-child(2){animation-delay:.08s}.authIn>:nth-child(3){animation-delay:.16s}.authIn>:nth-child(4){animation-delay:.24s}
+.auth input{transition:border-color .2s,background .2s}
+.auth input:focus{background:#232325}
+.empty.ld{background:linear-gradient(90deg,transparent,var(--fill),transparent) 0 0/200px 100% no-repeat;animation:shimmer 1.2s infinite linear}
+.ocr .ln{transition:background .25s}
+.thumbs button{animation:rise .4s var(--ease) both}
+.seg button{transition:background .25s,box-shadow .25s}
+.tog{transition:background .25s}.tog::after{transition:left .25s var(--spring)}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- v8 3D ---- */
+#tab-home{perspective:1100px}
+.today{transform-style:preserve-3d;transition:transform .5s var(--ease),box-shadow .5s;will-change:transform;
+ box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 20px 40px -12px rgba(0,0,0,.45),0 8px 16px -8px rgba(0,0,0,.3)}
+.today.tilting{transition:transform .08s linear}
+.today .glare{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(260px circle at var(--gx,70%) var(--gy,0%),rgba(255,255,255,.16),transparent 60%);opacity:.9;mix-blend-mode:screen}
+.today .tl,.today .big,.today .sm,.today button{transform:translateZ(30px)}
+.today .big{transform:translateZ(50px)}
+.coin{position:absolute;right:22px;top:58px;width:58px;height:58px;transform-style:preserve-3d;animation:spin 6s linear infinite;transform:translateZ(60px)}
+.coin i{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;font:800 26px/1 -apple-system,system-ui,sans-serif;color:#111;
+ background:radial-gradient(circle at 35% 30%,#fff,#d9d9d9 55%,#a8a8a8);box-shadow:inset 0 0 0 3px #bdbdbd,inset 0 0 0 6px #ececec;backface-visibility:hidden}
+.coin i:last-child{transform:rotateY(180deg);font-size:13px;letter-spacing:.5px}
+.coin::after{content:"";position:absolute;left:4px;right:4px;bottom:-26px;height:10px;border-radius:50%;background:rgba(0,0,0,.5);filter:blur(6px);transform:rotateX(80deg)}
+@keyframes spin{from{transform:translateZ(60px) rotateY(0)}to{transform:translateZ(60px) rotateY(360deg)}}
+.today .big{padding-right:70px}
+.wg>div,.scan button,.kpi2 div{transform:perspective(600px) translateZ(0);transition:transform .25s var(--ease),box-shadow .25s;
+ box-shadow:light-dark(0 1px 0 #fff inset,0 0 0 transparent),light-dark(0 10px 24px -14px rgba(0,0,0,.25),0 10px 24px -14px rgba(0,0,0,.9)),light-dark(0 2px 4px -2px rgba(0,0,0,.08),0 0 0 .5px #2c2c2e)}
+.wg>div:active,.scan button:active{transform:perspective(600px) rotateX(6deg) translateY(2px) scale(.98)}
+.grp{box-shadow:light-dark(0 8px 22px -16px rgba(0,0,0,.25),0 0 0 .5px #2c2c2e)}
+.wg b,.kpi2 b{background:linear-gradient(180deg,var(--ink),light-dark(#444,#bbb));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sg{box-shadow:0 4px 10px -4px currentColor,inset 0 1px 0 rgba(255,255,255,.35);transform:translateZ(0)}
+.m .sg{color:var(--neg);background:linear-gradient(180deg,#ff5a5f,#d70015)}.m .sg::before{content:"−";color:#fff}
+.p .sg{color:var(--pos);background:linear-gradient(180deg,#4cd964,#248a3d)}.p .sg::before{content:"+";color:#fff}
+.m .sg,.p .sg{font-size:0}.m .sg::before,.p .sg::before{font-size:17px}
+.add button{background:linear-gradient(180deg,light-dark(#333,#fff),light-dark(#000,#d9d9d9));box-shadow:0 6px 14px -6px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.25)}
+.wa{background:linear-gradient(180deg,#34e27a,#1fb85a);box-shadow:0 8px 18px -8px rgba(31,184,90,.7),inset 0 1px 0 rgba(255,255,255,.3)}
+.btnP,.authBtn{box-shadow:0 10px 22px -10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.25)}
+.tabs{box-shadow:0 -10px 30px -20px rgba(0,0,0,.4)}
+.authLogo{filter:drop-shadow(0 12px 24px rgba(255,255,255,.12))}
+.auth{background:radial-gradient(90% 60% at 50% 0%,#2a2a2a 0%,#0b0b0b 60%)}
+@media (prefers-reduced-motion:reduce){.coin{animation:none}}
+.today .sm{padding-right:64px}

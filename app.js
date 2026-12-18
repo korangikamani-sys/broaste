@@ -55,6 +55,9 @@ function report(date,D){
  return out.join('\n');
 }
 const waLink=(d,D)=>'https://wa.me/?text='+encodeURIComponent(report(d,D));
+const CU=new WeakMap();
+function countTo(el,v,pre){const from=CU.get(el)??v;CU.set(el,v);if(from===v||matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=pre+n(v);return}
+ const t0=performance.now(),d=420;cancelAnimationFrame(el._r);const step=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);el.textContent=pre+n(from+(v-from)*e);if(k<1)el._r=requestAnimationFrame(step)};el._r=requestAnimationFrame(step)}
 const flash=t=>{const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(flash.t);flash.t=setTimeout(()=>m.classList.remove('on'),2000)};
 const copy=async t=>{try{await navigator.clipboard.writeText(t);flash('Copy ho gaya ✓')}catch(e){flash('Copy nahi hua')}};
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
@@ -200,9 +203,10 @@ function renderHome(){
  const td=today();
  $('hello').innerHTML=`${greet}, ${esc((u.name||u.username).split(' ')[0])}<small>${fmtDate(td)} · ${wd(td)}</small>`;
  const D=clean(dataOf(td)),v=calc(D),started=!isEmpty(D),lk=C.closings[td]&&C.closings[td].locked;
- $('todayCard').innerHTML=`<div class="tl"><span>AAJ KI CLOSING</span><span class="st ${lk?'lk':started?'':'no'}"><i></i>${lk?'Locked':started?'Jaari hai':'Shuru nahi hui'}</span></div>
-<div class="big">Rs. ${n(v.net)}</div><div class="sm">Gross ${n(v.gross)} · Kharcha ${n(v.exp)} · Foodpanda ${n(v.fp)}</div>
+ $('todayCard').innerHTML=`<div class="glare"></div><div class="coin" aria-hidden="true"><i>B</i><i>Rs</i></div><div class="tl"><span>AAJ KI CLOSING</span><span class="st ${lk?'lk':started?'':'no'}"><i></i>${lk?'Locked':started?'Jaari hai':'Shuru nahi hui'}</span></div>
+<div class="big" id="heroNet">Rs. 0</div><div class="sm">Gross ${n(v.gross)} · Kharcha ${n(v.exp)} · Foodpanda ${n(v.fp)}</div>
 <button data-go="${td}">${started?'Closing jaari rakho →':'Aaj ki closing shuru karo →'}</button>`;
+ {const hn=$('heroNet');CU.set(hn,0);countTo(hn,v.net,'Rs. ')}
  const ds=allDates(),net=d=>calc(clean(dataOf(d))).net;
  const tot=f=>ds.filter(f).reduce((t,d)=>t+net(d),0),cnt=f=>ds.filter(f).length;
  const yd=addDays(td,-1),mo=td.slice(0,7),pm=(()=>{const d=pd(td);d.setDate(1);d.setMonth(d.getMonth()-1);return ymd(d).slice(0,7)})();
@@ -228,7 +232,7 @@ function rowHtml(d){const v=calc(clean(dataOf(d))),c=C.closings[d]||{};
  return `<button class="row day chev" data-open="${d}"><span class="t"><span class="dt">${fmtDate(d)}${c.locked?' 🔒':''}${OUT[d]?' <span class="tag">upload baqi</span>':''}</span><span class="s">${wd(d)} · Sale ${n(v.gross)}${c.updated_by?' · '+esc(c.updated_by):''}</span></span><b class="${v.net<0?'neg':''}">${n(v.net)}</b></button>`}
 
 /* ---------- CLOSING ---------- */
-let CUR=null,S=blank();
+let CUR=null,S=blank(),PREV={},PREVD=null;
 function buildClosing(){
  $('list').innerHTML=ROWS.map(r=>`<section class="grp ${r.s}">
 <div class="hd"><span class="sg">${r.s==='m'?'−':r.s==='p'?'+':'Rs'}</span><span class="t">${r.t}</span><span class="v" id="v_${r.k}">0</span></div>
@@ -244,12 +248,14 @@ function renderClosing(){
  const v=calc(S),c=C.closings[CUR]||{},lk=lockedNow();
  $('date').value=CUR;
  $('cBy').textContent=fmtDate(CUR)+' · '+wd(CUR)+(c.updated_by?' · aakhri badlav: '+c.updated_by:'');
+ PREVD=CUR;
  $('lockNote').hidden=!lk;$('list').classList.toggle('locked',!!lk);$('scanBox').classList.toggle('off',!!lk);renderImgs();
  for(const r of ROWS){
   $('v_'+r.k).textContent=r.s==='m'?'('+n(v[r.k])+')':n(v[r.k]);
-  $('l_'+r.k).innerHTML=S[r.k].map((i,ix)=>`<div class="it"><span class="d">${esc(i.d||'—')}</span><span class="a">${n(i.a)}</span><button class="x" data-k="${r.k}" data-i="${ix}" aria-label="Hatao">×</button></div>`).join('');
+  const pc=PREVD===CUR?(PREV[r.k]??S[r.k].length):S[r.k].length;PREV[r.k]=S[r.k].length;
+  $('l_'+r.k).innerHTML=S[r.k].map((i,ix)=>`<div class="it${ix>=pc?' new':''}"><span class="d">${esc(i.d||'—')}</span><span class="a">${n(i.a)}</span><button class="x" data-k="${r.k}" data-i="${ix}" aria-label="Hatao">×</button></div>`).join('');
  }
- $('net').textContent='Rs. '+n(v.net);$('net').className=v.net<0?'neg':'';
+ countTo($('net'),v.net,'Rs. ');$('net').className=v.net<0?'neg':'';
  $('wa').href=waLink(CUR,S);
 }
 function change(){if(lockedNow()){flash(ERR.LOCKED);return}queueSave(CUR,S);renderClosing()}
@@ -277,8 +283,8 @@ function renderReports(){
  $('repList').innerHTML=h+'</div>';
 }
 $('q').addEventListener('input',renderReports);
-function sheet(t,html){$('shT').textContent=t;$('shBody').innerHTML=html;$('sheet').hidden=false}
-const closeSheet=()=>{$('sheet').hidden=true};
+function sheet(t,html){const sh=$('sheet');sh.classList.remove('closing');$('shT').textContent=t;$('shBody').innerHTML=html;sh.hidden=false}
+const closeSheet=()=>{const sh=$('sheet');if(sh.hidden)return;sh.classList.add('closing');setTimeout(()=>{sh.hidden=true;sh.classList.remove('closing')},230)};
 $('shClose').addEventListener('click',closeSheet);
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 function openReport(d){
@@ -331,12 +337,12 @@ function renderAdmin(fresh=true){
  $('admSeg').innerHTML=segs.map(([k,l])=>`<button data-seg="${k}" aria-selected="${k===ASEG}">${l}</button>`).join('');
  const B=$('adminBody');
  if(ASEG==='staff'){
-  B.innerHTML=`<div class="grp">${USERS.length?USERS.map(u=>`<button class="row chev" data-user="${u.id}"><span class="av">${esc((u.name||u.username)[0].toUpperCase())}</span><span class="t">${esc(u.name||u.username)}${u.role==='admin'?'<span class="tag ad">ADMIN</span>':''}${u.active?'':'<span class="tag off">BAND</span>'}<span class="s">@${esc(u.username)} · ${u.last_login?'aakhri login '+new Date(u.last_login).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'kabhi login nahi'}</span></span></button>`).join(''):'<div class="empty">Load ho raha hai…</div>'}</div>
+  B.innerHTML=`<div class="grp">${USERS.length?USERS.map(u=>`<button class="row chev" data-user="${u.id}"><span class="av">${esc((u.name||u.username)[0].toUpperCase())}</span><span class="t">${esc(u.name||u.username)}${u.role==='admin'?'<span class="tag ad">ADMIN</span>':''}${u.active?'':'<span class="tag off">BAND</span>'}<span class="s">@${esc(u.username)} · ${u.last_login?'aakhri login '+new Date(u.last_login).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'kabhi login nahi'}</span></span></button>`).join(''):'<div class="empty ld">Load ho raha hai…</div>'}</div>
 <div class="grp"><button class="row act" data-user="new">+ Naya staff account</button></div>
 <p class="note">Staff sirf closing kar sakta hai. Delete, lock, settings aur staff sirf admin ke paas.</p>`;
   if(fresh)loadUsers();
  }else if(ASEG==='activity'){
-  B.innerHTML=`<div class="grp">${LOG.length?LOG.map(a=>`<div class="row log"><span class="t"><span class="w">${esc(a.who)}</span> · ${esc(ACT[a.action]||a.action)}${a.detail&&a.action!=='login'?' · '+esc(/^\d{4}-\d\d-\d\d$/.test(a.detail)?fmtDate(a.detail):a.detail):''}<time>${new Date(a.at).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</time></span></div>`).join(''):'<div class="empty">Load ho raha hai…</div>'}</div>`;
+  B.innerHTML=`<div class="grp">${LOG.length?LOG.map(a=>`<div class="row log"><span class="t"><span class="w">${esc(a.who)}</span> · ${esc(ACT[a.action]||a.action)}${a.detail&&a.action!=='login'?' · '+esc(/^\d{4}-\d\d-\d\d$/.test(a.detail)?fmtDate(a.detail):a.detail):''}<time>${new Date(a.at).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</time></span></div>`).join(''):'<div class="empty ld">Load ho raha hai…</div>'}</div>`;
   if(fresh)loadLog();
  }else if(ASEG==='settings'){
   const s=SET();
@@ -370,7 +376,7 @@ function accountHtml(){const u=SES.user;
 <div class="fld"><label for="pNew">Naya (6+)</label><input type="password" id="pNew" autocomplete="new-password"></div></div>
 <button class="btnP" id="pSave">Password badlo</button>
 <div class="grp" style="margin-top:20px"><button class="row act red" id="logoutBtn">Logout</button></div>
-<p class="note" style="text-align:center">Broasté Closing · v7</p>`}
+<p class="note" style="text-align:center">Broasté Closing · v8</p>`}
 async function loadUsers(){try{USERS=await rpc('list_users',{p_token:T()})||[];if(TAB==='admin'&&ASEG==='staff')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 async function loadLog(){try{LOG=await rpc('get_activity',{p_token:T(),p_limit:150})||[];if(TAB==='admin'&&ASEG==='activity')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 function userSheet(id){
@@ -440,6 +446,17 @@ document.addEventListener('click',async e=>{
  }
 });
 document.addEventListener('change',e=>{if(e.target.id==='rs')restore(e.target);if(e.target.id==='fSlip'||e.target.id==='fPay'){const fs=[...e.target.files];e.target.value='';if(fs.length)scanFiles(fs,e.target.id==='fSlip'?'slip':'payment')}});
+
+/* ---------- 3D tilt (hero card) ---------- */
+(()=>{const card=()=>$('todayCard');let raf;
+ const mv=e=>{const c=card();if(!c||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{c.classList.add('tilting');c.style.transform=`rotateX(${(.5-y)*14}deg) rotateY(${(x-.5)*16}deg) translateZ(8px)`;c.style.setProperty('--gx',x*100+'%');c.style.setProperty('--gy',y*100+'%')})};
+ const out=()=>{const c=card();if(!c)return;c.classList.remove('tilting');c.style.transform='';c.style.setProperty('--gx','70%');c.style.setProperty('--gy','0%')};
+ document.addEventListener('pointermove',e=>{if(e.target.closest&&e.target.closest('#todayCard'))mv(e)},{passive:true});
+ document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#todayCard'))mv(e)},{passive:true});
+ document.addEventListener('pointerup',out,{passive:true});document.addEventListener('pointercancel',out,{passive:true});
+ document.addEventListener('pointerout',e=>{if(e.target.closest&&e.target.closest('#todayCard')&&!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('#todayCard')))out()},{passive:true});
+})();
 
 /* ---------- theme ---------- */
 function applyTheme(){const t=load('b6_theme','auto');if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;
