@@ -164,7 +164,7 @@ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='
 if(ios&&!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))$('iosTip').innerHTML='<div class="ios"><b>Install:</b> Safari mein Share ⬆️ → Add to Home Screen → Add</div>';
 
 fill();render();renderHist();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!sessionStorage.getItem('brUpd')){sessionStorage.setItem('brUpd',1);location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{});}
 }
 </script>
 </body>
