@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#b3261e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Broasté">
+<title>Broasté closing</title>
+<meta name="description" content="A daily cash closing calculator for a fried-chicken restaurant. Enter total sale, cash short expenses, card, Foodpanda, FoodGo extra delivery charges, add cash and opening cash, and it works out cash in hand and a ready-to-send WhatsApp closing report. Saves each day's closing and carries rider pending amounts to the next day. Like a till reconciliation or cash-up sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8ef,#1a0f0b);--card:light-dark(#ffffff,#271814);--ink:light-dark(#2a1610,#fbeee2);--mute:light-dark(#7a5d50,#c3a596);--red:#b3261e;--gold:#f2a516;--line:light-dark(#f0dfcf,#3d2820);--ok:light-dark(#1d7a3a,#5fd38a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Rubik,system-ui,sans-serif}
+input,select,button{font:inherit;font-size:16px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--red);color:#fff;padding:calc(22px + env(safe-area-inset-top)) 16px 74px}
+header .in{max-width:760px;margin:auto;display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+header h1{margin:0;font-size:clamp(30px,7vw,44px);line-height:1.05;font-weight:800}
+header p{margin:4px 0 0;color:#ffe1d6;font-size:14px}
+header input{background:#fff;color:#2a1610;border:0;border-radius:10px;padding:10px 12px;min-height:44px}
+.hero{max-width:760px;margin:-56px auto 0;padding:0 16px}
+.res{background:var(--card);border-radius:18px;padding:18px 20px;box-shadow:0 8px 30px #0002;border-top:6px solid var(--gold)}
+.res .lbl{font-size:14px;color:var(--mute)}
+.res .big{font-size:clamp(40px,11vw,60px);font-weight:800;line-height:1.05;margin:2px 0 8px}
+.bars{display:grid;gap:4px;font-size:14px}
+.bars div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:3px 0}
+.neg{color:var(--red)}.pos{color:var(--ok)}
+</style>
+<header><div class="in">
+<div><h1>Broasté closing</h1><p>Daily sale aur cash ka hisaab</p><button id="instBtn" hidden style="margin-top:8px;min-height:40px;border:0;border-radius:10px;padding:6px 14px;background:#f2a516;color:#2a1610;font-weight:600">App install karo</button></div>
+<label>Date<br><input type="date" id="date"></label>
+</div></header>
+<div class="hero"><div class="res" aria-live="polite">
+<div class="lbl">CASH IN HAND</div>
+<div class="big" id="cih">Rs. 0</div>
+<div class="bars" id="bars"></div>
+<div id="diff" style="margin-top:8px;font-weight:600"></div>
+</div></div>
+
+<style>
+main{max-width:760px;margin:auto;padding:18px 16px calc(40px + env(safe-area-inset-bottom));display:grid;gap:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.box h2{margin:0 0 2px;font-size:19px;display:flex;justify-content:space-between;gap:8px}
+.box h2 span{color:var(--red)}
+.hint{margin:0 0 10px;font-size:13px;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row input[type=text],.row input[type=number],.f{flex:1 1 120px;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 12px}
+.btn{min-height:44px;border:0;border-radius:10px;padding:8px 16px;background:var(--red);color:#fff;font-weight:600}
+.btn.alt{background:var(--gold);color:#2a1610}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+ul.list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+ul.list li{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:10px;padding:6px 6px 6px 12px}
+ul.list li .n{flex:1}
+ul.list li b{font-variant-numeric:tabular-nums}
+.x{width:40px;height:40px;border:0;border-radius:8px;background:transparent;color:var(--mute);font-size:20px}
+.tag{font-size:12px;background:var(--gold);color:#2a1610;border-radius:6px;padding:1px 6px;margin-left:6px}
+.chk{display:flex;align-items:center;gap:6px;font-size:14px;min-height:44px}
+.chk input{width:20px;height:20px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.seg label{flex:1 1 140px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;font-size:14px}
+.seg input{width:18px;height:18px}
+.note{font-size:13px;margin-top:8px;padding:8px 10px;border-radius:8px;background:light-dark(#fff1d6,#3a2a10)}
+</style>
+<main>
+
+
+<section class="box">
+<h2>Total Sale <span id="tSale"></span></h2>
+<p class="hint">Bill ki Total Sale (normal DC ke baghair). Normal DC kabhi minus nahi hogi.</p>
+<div class="row"><input type="number" inputmode="numeric" id="sale" placeholder="Total Sale" class="f"></div>
+</section>
+
+<section class="box" id="bShort"></section>
+<section class="box" id="bCard"></section>
+<section class="box" id="bFp"></section>
+<section class="box" id="bFg"></section>
+<section class="box" id="bAdd"></section>
+
+<section class="box">
+<h2>Opening Cash <span id="tOpen"></span></h2>
+<p class="hint">Din ke shuru mein drawer mein jo cash tha.</p>
+<div class="row"><input type="number" inputmode="numeric" id="open" placeholder="Opening Cash" class="f"></div>
+<div class="seg" role="radiogroup">
+<label><input type="radio" name="om" id="omD" value="drawer" checked> Drawer mein hai (Cash in Hand mein plus)</label>
+<label><input type="radio" name="om" id="omR" value="rider"> Rider le gaya (sirf note, plus nahi)</label>
+</div>
+</section>
+
+<section class="box">
+<h2>Drawer ka asal cash</h2>
+<p class="hint">Optional. Gin kar likho, app farq bata degi.</p>
+<div class="row"><input type="number" inputmode="numeric" id="actual" placeholder="Counted cash" class="f"></div>
+</section>
+
+<section class="box">
+<h2>WhatsApp report</h2>
+<pre id="rep" style="white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:12px;margin:8px 0;font:14px/1.5 Inter,sans-serif"></pre>
+<div class="row">
+<button class="btn" id="copyBtn">Copy report</button>
+<a class="btn alt" id="waLink" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">WhatsApp par bhejo</a>
+<button class="btn ghost" id="saveBtn">Save closing</button>
+<button class="btn ghost" id="newBtn">Naya din</button>
+</div>
+<div id="msg" class="hint" style="margin-top:8px"></div>
+</section>
+
+<section class="box">
+<h2>Purani closings</h2>
+<p class="hint" id="histHint">Saved closings yahan aayengi.</p>
+<ul class="list" id="hist"></ul>
+<div class="row" style="margin-top:10px">
+<button class="btn ghost" id="bkBtn">Backup download</button>
+<label class="btn ghost" style="display:inline-flex;align-items:center">Backup restore<input type="file" id="rsIn" accept=".json,application/json" hidden></label>
+</div>
+<p class="hint" style="margin-top:8px">Saari closings isi phone mein save hoti hain. Hafte mein ek dafa backup download kar lein.</p>
+</section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rs=n=>'Rs. '+Math.round(n).toLocaleString('en-PK');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})};
+const blank=()=>({date:today(),sale:'',short:[],card:[],fp:[],fg:[],add:[],open:'',om:'drawer',actual:''});
+let S=blank(), hist=[];
+try{hist=JSON.parse(localStorage.getItem('broaste_hist'))||[]}catch(e){hist=[]}
+const saveHist=()=>{try{localStorage.setItem('broaste_hist',JSON.stringify(hist));return true}catch(e){return false}};
+
+const LISTS={
+ short:{el:'bShort',t:'Cash Short',hint:'Staff, khana, bun, bills, kharche. Closing ka last order jo rider le gaya aur paise abhi nahi aaye, usay "Rider pending" tick karke yahin daalo.',named:true,pend:true},
+ card:{el:'bCard',t:'Card',hint:'Card ki har payment.'},
+ fp:{el:'bFp',t:'Foodpanda',hint:'Foodpanda ke orders.'},
+ fg:{el:'bFg',t:'FoodGo Extra DC',hint:'Sirf FoodGo ki EXTRA DC (normal DC ke upar wali).',quick:[50,100,150,200]},
+ add:{el:'bAdd',t:'Add Cash',hint:'Pichle din ka rider pending jo aaj mila. Ye aaj ki sale nahi hai.',named:true,carry:true}
+};
+const sum=a=>a.reduce((t,e)=>t+(+e.a||0),0);
+
+function buildLists(){
+ for(const [k,c] of Object.entries(LISTS)){
+  $(c.el).innerHTML=`<h2>${c.t} <span id="t_${k}"></span></h2><p class="hint">${c.hint}</p>
+  <div class="row">${c.named?`<input type="text" id="n_${k}" placeholder="Detail (jaise Staff, Bun)">`:''}
+  <input type="number" inputmode="numeric" id="a_${k}" placeholder="Amount">
+  <button class="btn" data-add="${k}">Add</button></div>
+  ${c.pend?`<label class="chk"><input type="checkbox" id="p_${k}"> Rider pending (closing ka last order)</label>`:''}
+  ${c.quick?`<div class="row" style="margin-top:8px">${c.quick.map(q=>`<button class="btn ghost" data-q="${k}" data-v="${q}">+${q}</button>`).join('')}</div>`:''}
+  ${c.carry?`<div id="carry"></div>`:''}
+  <ul class="list" id="l_${k}"></ul>`;
+ }
+}
+
+function addEntry(k,a,n,p){a=+a;if(!a)return;S[k].push({n:n||'',a,p:!!p});render();}
+
+function render(){
+ for(const k in LISTS){
+  $('t_'+k).textContent=rs(sum(S[k]));
+  $('l_'+k).innerHTML=S[k].map((e,i)=>`<li><span class="n">${esc(e.n||LISTS[k].t)}${e.p?'<span class="tag">Rider pending</span>':''}</span><b>${rs(e.a)}</b><button class="x" aria-label="Hatao" data-del="${k}" data-i="${i}">×</button></li>`).join('');
+ }
+ const sale=+S.sale||0, sh=sum(S.short), cd=sum(S.card), fp=sum(S.fp), fg=sum(S.fg), ad=sum(S.add), op=+S.open||0;
+ const fromSale=sale-sh-cd-fp-fg+ad, cih=fromSale+(S.om==='drawer'?op:0);
+ $('tSale').textContent=rs(sale);$('tOpen').textContent=rs(op);
+ $('cih').textContent=rs(cih);
+ $('bars').innerHTML=[['Total Sale',sale,''],['Cash Short',-sh,'neg'],['Card',-cd,'neg'],['Foodpanda',-fp,'neg'],['FoodGo Extra DC',-fg,'neg'],['Add Cash',ad,'pos'],['Opening Cash '+(S.om==='drawer'?'(drawer)':'(rider ke paas)'),S.om==='drawer'?op:0,'pos']]
+  .map(([l,v,c])=>`<div><span>${l}</span><b class="${v?c:''}">${v<0?'− ':v&&c?'+ ':''}${rs(Math.abs(v))}</b></div>`).join('');
+ const pend=sum(S.short.filter(e=>e.p));
+ let d='';
+ if(S.actual!==''){const f=(+S.actual)-cih;d=f===0?'<span class="pos">Drawer bilkul match ✓</span>':`<span class="${f>0?'pos':'neg'}">Drawer ${f>0?'zyada':'kam'}: ${rs(Math.abs(f))}</span>`;}
+ if(pend)d+=`<div class="hint" style="margin:4px 0 0">Rider pending ${rs(pend)} kal Add Cash mein aayega.</div>`;
+ $('diff').innerHTML=d;
+ const rep=`BROASTÉ – DAILY CLOSING
+Date: ${fmtDate(S.date)}
+
+Total Sale: ${rs(sale)}
+
+Cash Short: ${rs(sh)}
+
+Card: ${rs(cd)}
+
+Foodpanda: ${rs(fp)}
+
+FoodGo Extra DC: ${rs(fg)}
+
+Add Cash: ${rs(ad)}
+
+Opening Cash: ${rs(op)}${op?(S.om==='drawer'?' (drawer mein)':' (rider ke paas)'):''}
+
+CASH IN HAND: ${rs(cih)}`;
+ $('rep').textContent=rep;
+ $('waLink').href='https://wa.me/?text='+encodeURIComponent(rep);
+ renderCarry();
+ try{localStorage.setItem('broaste_draft',JSON.stringify(S))}catch(e){}
+}
+
+function prevPending(){
+ const p=hist.filter(h=>h.date<S.date).sort((a,b)=>a.date<b.date?1:-1)[0];
+ if(!p)return null;
+ const items=(p.short||[]).filter(e=>e.p);
+ return items.length?{date:p.date,items}:null;
+}
+function renderCarry(){
+ const c=$('carry');if(!c)return;
+ const p=prevPending();
+ if(!p){c.innerHTML='';return;}
+ const amt=sum(p.items), done=S.add.some(e=>e.from===p.date);
+ c.innerHTML=done?'':`<div class="note">${fmtDate(p.date)} ka rider pending: <b>${rs(amt)}</b> <button class="btn alt" id="carryBtn" style="margin-left:6px">Add Cash mein daalo</button></div>`;
+}
+
+function syncFields(){
+ $('date').value=S.date;$('sale').value=S.sale;$('open').value=S.open;$('actual').value=S.actual;
+ $(S.om==='rider'?'omR':'omD').checked=true;
+}
+
+document.addEventListener('click',e=>{
+ const t=e.target;
+ if(t.dataset.add){const k=t.dataset.add;addEntry(k,$('a_'+k).value,$('n_'+k)?.value,$('p_'+k)?.checked);$('a_'+k).value='';if($('n_'+k))$('n_'+k).value='';if($('p_'+k))$('p_'+k).checked=false;$('a_'+k).focus();}
+ else if(t.dataset.q){addEntry(t.dataset.q,t.dataset.v);}
+ else if(t.dataset.del){S[t.dataset.del].splice(+t.dataset.i,1);render();}
+ else if(t.id==='carryBtn'){const p=prevPending();if(p){S.add.push({n:'Rider pending '+fmtDate(p.date),a:sum(p.items),from:p.date});render();}}
+ else if(t.dataset.load){const h=hist.find(x=>x.date===t.dataset.load);if(h){S=Object.assign(blank(),JSON.parse(JSON.stringify(h)));syncFields();render();scrollTo({top:0,behavior:'smooth'});}}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id?.startsWith('a_')){e.preventDefault();e.target.parentNode.querySelector('[data-add]').click();}});
+for(const id of['date','sale','open','actual'])$(id).addEventListener('input',e=>{S[id]=e.target.value;render();});
+for(const id of['omD','omR'])$(id).addEventListener('change',e=>{S.om=e.target.value;render();});
+
+$('copyBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('rep').textContent);$('msg').textContent='Report copy ho gayi ✓';}catch(e){$('msg').textContent='Copy nahi hua, report ko lamba daba kar select karein.';}});
+$('newBtn').addEventListener('click',()=>{if(!$('newBtn').dataset.sure){$('newBtn').dataset.sure=1;$('newBtn').textContent='Pakka? Dobara dabao';setTimeout(()=>{delete $('newBtn').dataset.sure;$('newBtn').textContent='Naya din'},3000);return;}delete $('newBtn').dataset.sure;$('newBtn').textContent='Naya din';S=blank();syncFields();render();$('msg').textContent='Naya din shuru. Kal ka rider pending Add Cash mein check kar lein.';});
+
+$('saveBtn').addEventListener('click',()=>{
+ const rec=JSON.parse(JSON.stringify({...S,savedAt:Date.now()}));
+ hist=hist.filter(h=>h.date!==S.date);hist.push(rec);
+ $('msg').textContent=saveHist()?fmtDate(S.date)+' ki closing save ho gayi ✓':'Save nahi hui (phone storage check karein).';renderHist();
+});
+$('bkBtn').addEventListener('click',()=>{
+ const b=new Blob([JSON.stringify(hist,null,1)],{type:'application/json'}),a=document.createElement('a');
+ a.href=URL.createObjectURL(b);a.download='broaste-closings-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();
+});
+$('rsIn').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const d=JSON.parse(await f.text());if(!Array.isArray(d))throw 0;
+  let n=0;for(const r of d){if(r&&/^\d{4}-\d\d-\d\d$/.test(r.date)){hist=hist.filter(h=>h.date!==r.date);hist.push(Object.assign(blank(),r));n++}}
+  saveHist();renderHist();$('msg').textContent=n+' closings restore ho gayin ✓';
+ }catch(x){$('msg').textContent='Ye backup file sahi nahi.'}
+ e.target.value='';
+});
+function renderHist(){
+ const h=[...hist].sort((a,b)=>a.date<b.date?1:-1);
+ $('histHint').textContent=h.length?'Kisi din par tap karke khol lo.':'Abhi koi closing save nahi hui.';
+ $('hist').innerHTML=h.map(x=>{const op=+x.open||0;const c=(+x.sale||0)-sum(x.short||[])-sum(x.card||[])-sum(x.fp||[])-sum(x.fg||[])+sum(x.add||[])+(x.om==='drawer'?op:0);
+  return `<li><span class="n">${esc(fmtDate(String(x.date)))}</span><b>${rs(c)}</b><button class="btn ghost" data-load="${esc(x.date)}">Kholo</button></li>`}).join('');
+ renderCarry();
+}
+
+function start(d){
+ if(d&&d.S)S=Object.assign(blank(),d.S);
+ else{try{const s=JSON.parse(localStorage.getItem('broaste_draft'));if(s)S=Object.assign(blank(),s);}catch(e){}}
+ buildLists();syncFields();render();
+ renderHist();
+}
+start({});
+
+let dp=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('instBtn').hidden=false});
+$('instBtn').addEventListener('click',async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$('instBtn').hidden=true});
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+if(ios&&!standalone){const n=document.createElement('div');n.className='note';n.style.cssText='margin:0 0 14px';n.innerHTML='<b>iPhone par install:</b> Safari mein neeche <b>Share</b> (⬆️ wala) button dabao → <b>Add to Home Screen</b> → <b>Add</b>. App icon home screen par aa jayega.';document.querySelector('main').prepend(n);}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+}
+</script>
+</body>
+</html>

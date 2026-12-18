@@ -1,0 +1,15 @@
+{
+ "name": "Broasté Closing",
+ "short_name": "Broasté",
+ "start_url": "./",
+ "scope": "./",
+ "id": "broaste-closing",
+ "display": "standalone",
+ "background_color": "#b3261e",
+ "theme_color": "#b3261e",
+ "icons": [
+  {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+  {"src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+ ]
+}
