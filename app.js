@@ -192,7 +192,7 @@ function showTab(t){
 }
 function renderTab(){({home:renderHome,closing:renderClosing,reports:renderReports,summary:renderSummary,admin:()=>renderAdmin(true)})[TAB]()}
 function renderAll(){buildTabs();renderChips();renderTab()}
-function startApp(){const lb=$('langBtn');if(lb)lb.textContent=(window.BR_LANG||'ru')==='en'?'اردو':'EN';$('auth').hidden=true;$('app').hidden=false;CUR=today();buildClosing();buildTabs();showTab('home');showSync()}
+function startApp(){const lb=$('langBtn');if(lb)lb.textContent=(window.BR_LANG||'ru')==='en'?'Roman':'EN';$('auth').hidden=true;$('app').hidden=false;CUR=today();buildClosing();buildTabs();showTab('home');showSync()}
 
 /* ---------- HOME ---------- */
 const IC={cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',up:'<path d="M4 17l6-6 4 4 6-7"/><path d="M14 8h6v6"/>',cash:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',bag:'<path d="M6 7h12l1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/>'};
