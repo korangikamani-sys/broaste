@@ -55,6 +55,17 @@ function report(date,D){
  if(D.by)out.push('Closed by: '+D.by);
  return out.join('\n');
 }
+function printSlip(date,D){
+ const s=SET(),v=calc(D),row=(t,x,neg)=>`<tr><td>${esc(t)}</td><td>${neg?'('+n(x)+')':n(x)}</td></tr>`;
+ let h=`<img src="logo.png" alt="" class="pl"><div class="pt">${esc(s.title)}</div>${s.branch?`<div class="pc">${esc(s.branch)}</div>`:''}<div class="pc">${fmtDate(date)} · ${wd(date)}</div><hr><table>`;
+ for(const r of ROWS){if(r.k==='yest')h+='</table><hr><table>';h+=row(r.t,v[r.k],r.s==='m');
+  const it=D[r.k]||[];if(s.showDesc&&it.some(i=>i.d))for(const i of it)h+=`<tr class="sub"><td>&nbsp;&nbsp;${esc(i.d||'—')}</td><td>${n(i.a)}</td></tr>`}
+ h+=`</table><hr><table class="net"><tr><td>NET CASH IN HAND</td><td>Rs. ${n(v.net)}</td></tr></table><hr>`;
+ if(D.by)h+=`<div class="pc">Closed by: <b>${esc(D.by)}</b></div>`;
+ h+=`<div class="pc sm">Printed ${new Date().toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div><div class="pc sm">Signature: ____________</div>`;
+ let el=$('printArea');if(!el){el=document.createElement('div');el.id='printArea';el.setAttribute('data-nt','');document.body.appendChild(el)}
+ el.innerHTML=h;const im=el.querySelector('img');const go=()=>setTimeout(()=>window.print(),50);if(im&&!im.complete){im.onload=go;im.onerror=go}else go();
+}
 const waLink=(d,D)=>'https://wa.me/?text='+encodeURIComponent(report(d,D));
 const CU=new WeakMap();
 function countTo(el,v,pre){const from=CU.get(el)??v;CU.set(el,v);if(from===v||matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=pre+n(v);return}
@@ -279,6 +290,7 @@ $('date').addEventListener('change',e=>{if(e.target.value){CUR=e.target.value;re
 $('copy').addEventListener('click',()=>{if(!needBy())copy(report(CUR,S))});
 function needBy(){if(S.by&&S.by.trim())return false;flash('Pehle apna naam likhein (Closed by)');const c=$('closedBy');c.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>c.focus(),350);c.parentElement.classList.add('shake');setTimeout(()=>c.parentElement.classList.remove('shake'),600);return true}
 $('wa').addEventListener('click',e=>{if(needBy())e.preventDefault()});
+$('prt').addEventListener('click',()=>{if(!needBy())printSlip(CUR,S)});
 let byT;$('closedBy').addEventListener('input',e=>{if(lockedNow())return;S.by=e.target.value.trim();clearTimeout(byT);byT=setTimeout(()=>{queueSave(CUR,S);$('wa').href=waLink(CUR,S)},500)});
 $('cbMe').addEventListener('click',()=>{if(lockedNow())return;S.by=SES.user.name||SES.user.username;queueSave(CUR,S);renderClosing()});
 
@@ -303,7 +315,7 @@ $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 function openReport(d){
  const D=clean(dataOf(d)),c=C.closings[d]||{};
  sheet(fmtDate(d),`<pre>${esc(report(d,D))}</pre>${c.updated_by?`<p class="note" style="margin:0 4px 12px">Aakhri badlav: ${esc(c.updated_by)}${c.updated_at?' · '+new Date(c.updated_at).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):''}</p>`:''}
-<div class="acts"><a class="wa" href="${esc(waLink(d,D))}" target="_blank" rel="noopener">WhatsApp</a><button data-rc="${d}">Copy</button>
+<div class="acts"><a class="wa" href="${esc(waLink(d,D))}" target="_blank" rel="noopener">WhatsApp</a><button data-rc="${d}">Copy</button><button data-prt="${d}" style="grid-column:1/-1">🖨 Print slip</button>
 <button data-go="${d}">${c.locked&&!isAdmin()?'Dekho':'Edit karo'}</button>
 ${isAdmin()?`<button data-lock="${d}" data-v="${c.locked?0:1}">${c.locked?'🔓 Unlock':'🔒 Lock karo'}</button><button class="del" data-del="${d}" style="grid-column:1/-1">Delete</button>`:''}</div>`);
 }
@@ -390,7 +402,7 @@ function accountHtml(){const u=SES.user;
 <div class="fld"><label for="pNew">Naya (6+)</label><input type="password" id="pNew" autocomplete="new-password"></div></div>
 <button class="btnP" id="pSave">Password badlo</button>
 <div class="grp" style="margin-top:20px"><button class="row act red" id="logoutBtn">Logout</button></div>
-<p class="note" style="text-align:center">Broasté Closing · v13</p>`}
+<p class="note" style="text-align:center">Broasté Closing · v14</p>`}
 async function loadUsers(){try{USERS=await rpc('list_users',{p_token:T()})||[];if(TAB==='admin'&&ASEG==='staff')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 async function loadLog(){try{LOG=await rpc('get_activity',{p_token:T(),p_limit:150})||[];if(TAB==='admin'&&ASEG==='activity')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 function userSheet(id){
@@ -437,6 +449,7 @@ document.addEventListener('click',async e=>{
  if(D.open)return openReport(D.open);
  if(D.go){closeSheet();CUR=D.go;return showTab('closing')}
  if(D.rc)return copy(report(D.rc,clean(dataOf(D.rc))));
+ if(D.prt)return printSlip(D.prt,clean(dataOf(D.prt)));
  if(D.lock){try{await rpc('lock_closing',{p_token:T(),p_day:D.lock,p_locked:D.v==='1'});C.closings[D.lock].locked=D.v==='1';saveC();closeSheet();flash(D.v==='1'?'Lock ho gayi 🔒':'Unlock ho gayi');renderTab()}catch(x){flash(errText(x))}return}
  if(D.del){if(armed!==b){armed=b;b.textContent='Pakka delete? Dobara dabao';return}
   try{await rpc('delete_closing',{p_token:T(),p_day:D.del});delete C.closings[D.del];delete OUT[D.del];saveC();saveOut();closeSheet();flash('Delete ho gaya');renderTab()}catch(x){flash(errText(x))}return}
@@ -591,7 +604,7 @@ function ocrAdd(){
 boot();
 /* naya version aaya ho to purana cache saaf karke khud reload */
 (async()=>{try{const v=(await (await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();
- if(v&&v!=='13'&&sessionStorage.getItem('brV')!==v){sessionStorage.setItem('brV',v);
+ if(v&&v!=='14'&&sessionStorage.getItem('brV')!==v){sessionStorage.setItem('brV',v);
   if(window.caches)for(const k of await caches.keys())await caches.delete(k);
   if(navigator.serviceWorker)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();
   location.reload()}}catch(e){}})();
