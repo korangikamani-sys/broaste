@@ -576,6 +576,12 @@ function ocrAdd(){
 
 /* ---------- start ---------- */
 boot();
+/* naya version aaya ho to purana cache saaf karke khud reload */
+(async()=>{try{const v=(await (await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();
+ if(v&&v!=='11'&&sessionStorage.getItem('brV')!==v){sessionStorage.setItem('brV',v);
+  if(window.caches)for(const k of await caches.keys())await caches.delete(k);
+  if(navigator.serviceWorker)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();
+  location.reload()}}catch(e){}})();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!sessionStorage.getItem('brUpd6')){sessionStorage.setItem('brUpd6',1);location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{});}
 }
