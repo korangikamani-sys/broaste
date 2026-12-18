@@ -5,165 +5,180 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Broasté closing</title>
 <meta name="description" content="Broasté daily cash closing: gross sales minus Foodpanda, online transfers, delivery charges and daily expense, plus yesterday and other cash, gives net cash in hand.">
-<meta name="theme-color" content="#b3261e">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Broasté">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&display=swap" rel="stylesheet">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4efe9,#140d0b);--card:light-dark(#fff,#211613);--ink:light-dark(#1f1410,#f6ece4);--mute:light-dark(#8a776d,#a8938a);--line:light-dark(#ece3da,#33241f);--red:#b3261e;--neg:light-dark(#b3261e,#ff7a6e);--pos:light-dark(#17803d,#5fd38a)}
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--fill:light-dark(#f2f2f7,#2c2c2e);--ink:light-dark(#000,#fff);--mute:#8e8e93;--sep:light-dark(#e5e5ea,#38383a);--acc:light-dark(#111,#fff);--on:light-dark(#fff,#000);--neg:light-dark(#d70015,#ff6961);--pos:light-dark(#248a3d,#30d158)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Rubik,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
 input,button{font:inherit;color:inherit}
-button{cursor:pointer}
-:focus-visible{outline:3px solid #f2a516;outline-offset:2px}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
-header{background:var(--red);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px}
-header .in{max-width:560px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
-header h1{margin:0;font-size:22px;font-weight:700}
-header input{border:0;border-radius:10px;padding:8px 10px;min-height:42px;background:#fff;color:#1f1410;font-size:16px}
+.top{max-width:560px;margin:auto;padding:calc(10px + env(safe-area-inset-top)) 16px 4px;display:flex;align-items:center;gap:12px}
+.brand{flex:1;display:flex;flex-direction:column;gap:2px}.brand img{height:40px;width:auto;display:block}.brand span{font-size:13px;color:var(--mute);font-weight:600;letter-spacing:.3px}
+.top input{border:0;background:var(--card);border-radius:10px;padding:6px 8px;min-height:36px;font-size:15px;color:var(--ink);font-weight:600}
 
-main{max-width:560px;margin:auto;padding:14px 12px calc(150px + env(safe-area-inset-bottom))}
-.slip{background:var(--card);border-radius:16px;overflow:hidden;box-shadow:0 1px 0 var(--line)}
-.r{display:grid;grid-template-columns:28px 1fr minmax(0,46%);align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
-.r:last-child{border-bottom:0}
-.s{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:18px}
-.r.m .s{background:light-dark(#fde8e6,#3a1714);color:var(--neg)}
-.r.p .s{background:light-dark(#e3f5ea,#12301f);color:var(--pos)}
-.r.g .s{font-size:11px;background:light-dark(#efe8e1,#2c201c);color:var(--ink)}
-.l{font-weight:600;font-size:16px}
-.l small{display:block;font-weight:400;font-size:13px;color:var(--mute);min-height:1em}
-.r input{width:100%;text-align:right;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;min-height:48px;font-size:20px;font-weight:600}
-.r.m input{color:var(--neg)}.r.p input{color:var(--pos)}
-.sec{font-size:13px;color:var(--mute);padding:14px 4px 6px}
+main{max-width:560px;margin:auto;padding:8px 16px calc(160px + env(safe-area-inset-bottom))}
+.grp{background:var(--card);border-radius:12px;margin:0 0 14px;overflow:hidden}
+.hd{display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:50px}
+.sg{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-weight:700;color:#fff;font-size:17px;flex:none}
+.m .sg{background:var(--neg)}.p .sg{background:var(--pos)}.g .sg{background:var(--ink);color:var(--card);font-size:12px}
+.hd .t{flex:1;font-weight:600}
+.hd .v{font-weight:600}
+.m .hd .v{color:var(--neg)}.p .hd .v{color:var(--pos)}
+.it{display:flex;align-items:center;gap:8px;padding:0 4px 0 50px;min-height:44px;border-top:.5px solid var(--sep)}
+.it .d{flex:1;color:var(--mute);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .a{font-size:15px}
+.it .x{width:44px;height:44px;color:var(--mute);font-size:22px}
+.add{display:flex;gap:6px;padding:8px 10px 10px 50px;border-top:.5px solid var(--sep)}
+.add input{min-height:40px;border:0;background:var(--fill);border-radius:9px;padding:6px 10px;font-size:16px}
+.add .ad{flex:1.3}.add .am{flex:1;text-align:right;font-weight:600}
+.add button{width:40px;height:40px;border-radius:20px;background:var(--acc);color:var(--on);font-size:24px;line-height:1;flex:none}
+.note{font-size:13px;color:var(--mute);margin:-6px 4px 16px}
+.ios{background:var(--card);border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:14px}
+.lbl{font-size:13px;color:var(--mute);margin:18px 4px 6px}
+.hist button{display:flex;justify-content:space-between;width:100%;padding:12px 14px;min-height:46px;border-top:.5px solid var(--sep);text-align:left}
+.hist button:first-child{border-top:0}
+.hist .e{padding:14px;color:var(--mute);font-size:15px}
+.tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.tools>*{background:var(--card);border-radius:12px;min-height:46px;display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;text-align:center;padding:4px}
 
-.tot{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px #0001}
-.tot .in{max-width:560px;margin:auto}
-.net{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.net span{font-size:14px;color:var(--mute);font-weight:600}
-.net b{font-size:34px;font-weight:700;line-height:1.1}
-.btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
-.btns button,.btns a{min-height:46px;border:0;border-radius:12px;font-weight:600;font-size:15px;display:grid;place-items:center;text-decoration:none}
-.b1{background:#1f9d55;color:#fff}.b2{background:var(--ink);color:var(--card)}.b3{background:var(--bg);color:var(--ink);border:1px solid var(--line)!important}
-.msg{font-size:13px;color:var(--pos);text-align:center;min-height:1.2em;margin-top:4px}
-
-.hist{background:var(--card);border-radius:16px;overflow:hidden}
-.hist button.h{width:100%;display:flex;justify-content:space-between;border:0;border-bottom:1px solid var(--line);background:none;padding:14px;min-height:48px;text-align:left}
-.hist .e{padding:14px;color:var(--mute);font-size:14px}
-.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.tools button,.tools label{flex:1 1 140px;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;display:grid;place-items:center;font-size:14px;font-weight:600;cursor:pointer}
-.ios{background:#fff3d6;color:#4a3410;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:10px}
-pre{display:none}
+.bar{position:fixed;left:0;right:0;bottom:0;background:light-dark(rgba(255,255,255,.9),rgba(28,28,30,.9));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--sep);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.bar .in{max-width:560px;margin:auto}
+.net{display:flex;justify-content:space-between;align-items:baseline}
+.net span{font-size:13px;color:var(--mute);font-weight:600}
+.net b{font-size:32px;font-weight:700;letter-spacing:-.5px}
+.bt{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin-top:8px}
+.bt>*{min-height:46px;border-radius:12px;font-weight:600;font-size:16px;display:grid;place-items:center;text-decoration:none}
+.wa{background:#25d366;color:#fff}.cp{background:var(--fill);color:var(--ink)}.sv{background:var(--acc);color:var(--on)}
+.msg{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--card);padding:8px 14px;border-radius:20px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.msg.on{opacity:1}
 </style>
 </head>
 <body>
-<header><div class="in">
-<h1>Broasté closing</h1>
+<div class="top">
+<div class="brand"><picture><source srcset="logo-white.png" media="(prefers-color-scheme: dark)"><img src="logo.png" alt="Broasté"></picture><span>Daily Closing</span></div>
 <input type="date" id="date" aria-label="Date">
-</div></header>
+</div>
 
 <main>
 <div id="iosTip"></div>
-<div class="slip" id="slip"></div>
-<p class="sec">Ek se zyada amount ho to + laga ke likho, jaise 500+250+120</p>
+<div id="list"></div>
+<p class="note">Description likhna zaroori nahi. Amount likh kar + dabao.</p>
 
-<p class="sec">Purani closings</p>
-<div class="hist" id="hist"></div>
+<p class="lbl">PURANI CLOSINGS</p>
+<div class="grp hist" id="hist"></div>
 <div class="tools">
-<button id="newBtn">Naya din (khaali karo)</button>
-<button id="bkBtn">Backup download</button>
-<label>Backup restore<input type="file" id="rsIn" accept=".json,application/json" hidden></label>
+<button id="newBtn">Naya din</button>
+<button id="bkBtn">Backup</button>
+<label>Restore<input type="file" id="rsIn" accept=".json,application/json" hidden></label>
 </div>
 </main>
 
-<div class="tot"><div class="in">
-<div class="net"><span>NET CASH IN HAND</span><b id="net">0</b></div>
-<div class="btns">
-<a class="b1" id="wa" href="#" target="_blank" rel="noopener">WhatsApp</a>
-<button class="b2" id="copy">Copy</button>
-<button class="b3" id="save">Save</button>
-</div>
 <div class="msg" id="msg"></div>
+<div class="bar"><div class="in">
+<div class="net"><span>NET CASH IN HAND</span><b id="net">Rs. 0</b></div>
+<div class="bt">
+<a class="wa" id="wa" href="#" target="_blank" rel="noopener">WhatsApp</a>
+<button class="cp" id="copy">Copy</button>
+<button class="sv" id="save">Save</button>
+</div>
 </div></div>
 
 <script>
 {
 const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROWS=[
- {k:'gross',t:'Gross Sales',s:'g',h:''},
- {k:'fp',t:'Foodpanda Sales',s:'m',h:''},
- {k:'online',t:'Online Transfers',s:'m',h:'Card / bank / Easypaisa'},
- {k:'dc',t:'Delivery Charges',s:'m',h:''},
- {k:'exp',t:'Daily Expense',s:'m',h:''},
- {k:'yest',t:'Add Yesterday Cash',s:'p',h:''},
- {k:'other',t:'Add Other Cash',s:'p',h:''}
+ {k:'gross',t:'Gross Sales',s:'g',ph:'Description'},
+ {k:'fp',t:'Foodpanda Sales',s:'m',ph:'Description'},
+ {k:'online',t:'Online Transfers',s:'m',ph:'Card / Easypaisa'},
+ {k:'dc',t:'Delivery Charges',s:'m',ph:'Description'},
+ {k:'exp',t:'Daily Expense',s:'m',ph:'Staff, Bun, Bill…'},
+ {k:'yest',t:'Add Yesterday Cash',s:'p',ph:'Description'},
+ {k:'other',t:'Add Other Cash',s:'p',ph:'Description'}
 ];
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtDate=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})};
 const n=x=>Math.round(x).toLocaleString('en-PK');
-const val=s=>{s=String(s||'').replace(/,/g,'').replace(/[^0-9+\-.]/g,'');if(!s)return 0;let t=0;for(const m of s.matchAll(/([+-]?)(\d+(?:\.\d+)?)/g))t+=(m[1]==='-'?-1:1)*parseFloat(m[2]);return t};
+const num=s=>{s=String(s||'').replace(/,/g,'');let t=0;for(const m of s.matchAll(/([+-]?)(\d+(?:\.\d+)?)/g))t+=(m[1]==='-'?-1:1)*parseFloat(m[2]);return t};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const blank=d=>{const o={date:d||today()};for(const r of ROWS)o[r.k]=[];return o};
+/* purane version ka data naye format mein */
+const up=o=>{o=o||{};const x=blank(o.date);for(const r of ROWS){const v=o[r.k];if(Array.isArray(v))x[r.k]=v.filter(i=>i&&+i.a).map(i=>({d:String(i.d||''),a:+i.a}));else if(v&&num(v))x[r.k]=[{d:'',a:num(v)}]}return x};
 
-let S=load('br2_draft',null)||{date:today()};
-let hist=load('br2_hist',[]);
+let hist=load('br3_hist',null);
+if(!Array.isArray(hist)){hist=(load('br2_hist',[])||[]).map(up);store('br3_hist',hist)}
+let S=load('br3_draft',null);S=S?up(S):up(load('br2_draft',{date:today()}));
 
-$('slip').innerHTML=ROWS.map(r=>`<div class="r ${r.s}"><div class="s">${r.s==='m'?'−':r.s==='p'?'+':'Rs'}</div><label class="l" for="i_${r.k}">${r.t}<small id="h_${r.k}">${r.h}</small></label><input id="i_${r.k}" inputmode="tel" autocomplete="off" placeholder="0"></div>`).join('');
-
-function calc(D){const v={};for(const r of ROWS)v[r.k]=val(D[r.k]);v.net=v.gross-v.fp-v.online-v.dc-v.exp+v.yest+v.other;return v}
+const sum=a=>a.reduce((t,i)=>t+(+i.a||0),0);
+function calc(D){const v={};for(const r of ROWS)v[r.k]=sum(D[r.k]||[]);v.net=v.gross-v.fp-v.online-v.dc-v.exp+v.yest+v.other;return v}
 function report(D,v){
- const line=(t,x,neg)=>`${t}: ${neg?'('+n(x)+')':n(x)}`;
- return `*BROASTÉ – DAILY CLOSING*
-Date: ${fmtDate(D.date)}
-
-${line('Gross Sales',v.gross)}
-${line('Foodpanda Sales',v.fp,1)}
-${line('Online Transfers',v.online,1)}
-${line('Delivery Charges',v.dc,1)}
-${line('Daily Expense',v.exp,1)}
-
-${line('Add Yesterday Cash',v.yest)}
-${line('Add Other Cash',v.other)}
-
-*Net Cash in Hand: Rs. ${n(v.net)}*`;
+ const out=['*BROASTÉ – DAILY CLOSING*','Date: '+fmtDate(D.date),''];
+ for(const r of ROWS){
+  if(r.k==='yest')out.push('');
+  out.push(`${r.t}: ${r.s==='m'?'('+n(v[r.k])+')':n(v[r.k])}`);
+  const it=D[r.k]||[];
+  if(it.some(i=>i.d))for(const i of it)out.push(`   • ${i.d||'—'}: ${n(i.a)}`);
+ }
+ out.push('','*Net Cash in Hand: Rs. '+n(v.net)+'*');
+ return out.join('\n');
 }
+
+$('list').innerHTML=ROWS.map(r=>`<section class="grp ${r.s}">
+<div class="hd"><span class="sg">${r.s==='m'?'−':r.s==='p'?'+':'Rs'}</span><span class="t">${r.t}</span><span class="v" id="v_${r.k}">0</span></div>
+<div id="l_${r.k}"></div>
+<form class="add" data-k="${r.k}"><input class="ad" id="d_${r.k}" placeholder="${r.ph}" autocomplete="off" enterkeyhint="next"><input class="am" id="a_${r.k}" inputmode="decimal" placeholder="Amount" autocomplete="off" enterkeyhint="done"><button type="submit" aria-label="Add ${r.t}">+</button></form>
+</section>`).join('');
+
 function render(){
  const v=calc(S);
- for(const r of ROWS){const raw=String(S[r.k]||'');$('h_'+r.k).textContent=/[+\-]/.test(raw.replace(/^-/,''))?'= '+n(v[r.k]):r.h}
+ for(const r of ROWS){
+  $('v_'+r.k).textContent=r.s==='m'?'('+n(v[r.k])+')':n(v[r.k]);
+  $('l_'+r.k).innerHTML=S[r.k].map((i,ix)=>`<div class="it"><span class="d">${esc(i.d||'—')}</span><span class="a">${n(i.a)}</span><button class="x" data-k="${r.k}" data-i="${ix}" aria-label="Hatao">×</button></div>`).join('');
+ }
  $('net').textContent='Rs. '+n(v.net);
  $('net').style.color=v.net<0?'var(--neg)':'';
  $('wa').href='https://wa.me/?text='+encodeURIComponent(report(S,v));
- store('br2_draft',S);
+ store('br3_draft',S);
 }
-function fill(){$('date').value=S.date;for(const r of ROWS)$('i_'+r.k).value=S[r.k]||''}
 function renderHist(){
  const h=[...hist].sort((a,b)=>a.date<b.date?1:-1);
- $('hist').innerHTML=h.length?h.map(x=>`<button class="h" data-d="${x.date}"><span>${fmtDate(x.date)}</span><b>Rs. ${n(calc(x).net)}</b></button>`).join(''):'<div class="e">Abhi koi closing save nahi hui.</div>';
+ $('hist').innerHTML=h.length?h.map(x=>`<button data-d="${esc(x.date)}"><span>${fmtDate(x.date)}</span><b>Rs. ${n(calc(x).net)}</b></button>`).join(''):'<div class="e">Abhi koi closing save nahi hui.</div>';
 }
-const flash=t=>{$('msg').textContent=t;clearTimeout(flash.t);flash.t=setTimeout(()=>$('msg').textContent='',2500)};
+const flash=t=>{const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(flash.t);flash.t=setTimeout(()=>m.classList.remove('on'),1800)};
 
-for(const r of ROWS)$('i_'+r.k).addEventListener('input',e=>{S[r.k]=e.target.value;render()});
-$('date').addEventListener('input',e=>{
- const d=e.target.value;if(!d)return;
- const h=hist.find(x=>x.date===d);
- S=h?JSON.parse(JSON.stringify(h)):{date:d};fill();render();
+document.addEventListener('submit',e=>{
+ const f=e.target.closest('.add');if(!f)return;e.preventDefault();
+ const k=f.dataset.k,a=num($('a_'+k).value);
+ if(!a){$('a_'+k).focus();return}
+ S[k].push({d:$('d_'+k).value.trim(),a});$('a_'+k).value='';$('d_'+k).value='';render();$('d_'+k).focus();
 });
-$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(report(S,calc(S)));flash('Report copy ho gayi ✓')}catch(e){flash('Copy nahi hui')}});
-$('save').addEventListener('click',()=>{hist=hist.filter(x=>x.date!==S.date);hist.push(JSON.parse(JSON.stringify(S)));flash(store('br2_hist',hist)?fmtDate(S.date)+' save ho gayi ✓':'Save nahi hui');renderHist()});
-$('hist').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const h=hist.find(x=>x.date===b.dataset.d);if(h){S=JSON.parse(JSON.stringify(h));fill();render();scrollTo({top:0,behavior:'smooth'})}});
-$('newBtn').addEventListener('click',()=>{const b=$('newBtn');if(!b.dataset.s){b.dataset.s=1;b.textContent='Pakka? Dobara dabao';setTimeout(()=>{delete b.dataset.s;b.textContent='Naya din (khaali karo)'},3000);return}delete b.dataset.s;b.textContent='Naya din (khaali karo)';S={date:today()};fill();render();flash('Naya din shuru')});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('ad')){e.preventDefault();e.target.nextElementSibling.focus()}});
+document.addEventListener('click',e=>{
+ const x=e.target.closest('.x');if(x){S[x.dataset.k].splice(+x.dataset.i,1);render();return}
+ const h=e.target.closest('[data-d]');if(h){const c=hist.find(z=>z.date===h.dataset.d);if(c){S=up(JSON.parse(JSON.stringify(c)));$('date').value=S.date;render();scrollTo({top:0,behavior:'smooth'})}}
+});
+$('date').addEventListener('change',e=>{const d=e.target.value;if(!d)return;const c=hist.find(z=>z.date===d);S=c?up(JSON.parse(JSON.stringify(c))):blank(d);render()});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(report(S,calc(S)));flash('Copy ho gaya ✓')}catch(e){flash('Copy nahi hua')}});
+$('save').addEventListener('click',()=>{hist=hist.filter(z=>z.date!==S.date);hist.push(JSON.parse(JSON.stringify(S)));flash(store('br3_hist',hist)?'Save ho gaya ✓':'Save nahi hua');renderHist()});
+$('newBtn').addEventListener('click',()=>{const b=$('newBtn');if(!b.dataset.s){b.dataset.s=1;b.textContent='Pakka?';setTimeout(()=>{delete b.dataset.s;b.textContent='Naya din'},3000);return}delete b.dataset.s;b.textContent='Naya din';S=blank();$('date').value=S.date;render();flash('Naya din')});
 $('bkBtn').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(hist,null,1)],{type:'application/json'}));a.download='broaste-closings-'+today()+'.json';document.body.appendChild(a);a.click();a.remove()});
-$('rsIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d))throw 0;let c=0;for(const r of d)if(r&&/^\d{4}-\d\d-\d\d$/.test(r.date)){hist=hist.filter(x=>x.date!==r.date);hist.push(r);c++}store('br2_hist',hist);renderHist();flash(c+' closings restore ✓')}catch(x){flash('Backup file sahi nahi')}e.target.value=''});
+$('rsIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d))throw 0;let c=0;for(const r of d)if(r&&/^\d{4}-\d\d-\d\d$/.test(r.date)){hist=hist.filter(z=>z.date!==r.date);hist.push(up(r));c++}store('br3_hist',hist);renderHist();flash(c+' restore ✓')}catch(x){flash('File sahi nahi')}e.target.value=''});
 
 const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-if(ios&&!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))$('iosTip').innerHTML='<div class="ios"><b>Install:</b> Safari mein Share ⬆️ → Add to Home Screen → Add</div>';
+if(ios&&!(navigator.standalone||matchMedia('(display-mode: standalone)').matches))$('iosTip').innerHTML='<div class="ios"><b>Install:</b> Share ⬆️ → Add to Home Screen → Add</div>';
 
-fill();render();renderHist();
+$('date').value=S.date;render();renderHist();
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!sessionStorage.getItem('brUpd')){sessionStorage.setItem('brUpd',1);location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{});}
 }
 </script>
