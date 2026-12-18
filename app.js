@@ -184,11 +184,17 @@ function buildTabs(){
  const t=[['home','Home'],['closing','Closing'],['reports','Reports'],['summary','Summary'],['admin',isAdmin()?'Admin':'Account']];
  $('tabs').innerHTML=t.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${k===TAB}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${l}</button>`).join('');
 }
+function fitBottom(){const tb=document.querySelector('.tabs'),br=document.querySelector('.bar');const h=(tb?tb.offsetHeight:0)+(TAB==='closing'&&br?br.offsetHeight:0);document.documentElement.style.setProperty('--bb',h+'px')}
+addEventListener('resize',()=>fitBottom());
+if(window.ResizeObserver)new ResizeObserver(()=>fitBottom()).observe(document.querySelector('.bar'));
+/* keyboard khule to neeche wali bars chhupa do */
+document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('input:not([type=checkbox]):not([type=file]):not([type=date]),textarea,select')&&!e.target.closest('.auth'))document.body.classList.add('kb')});
+document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!(a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=file]):not([type=date]),textarea,select')))document.body.classList.remove('kb')},60));
 function showTab(t){
  TAB=t;
  for(const x of['home','closing','reports','summary','admin'])$('tab-'+x).hidden=x!==t;
  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
- renderTab();scrollTo(0,0);
+ renderTab();scrollTo(0,0);requestAnimationFrame(fitBottom);
 }
 function renderTab(){({home:renderHome,closing:renderClosing,reports:renderReports,summary:renderSummary,admin:()=>renderAdmin(true)})[TAB]()}
 function renderAll(){buildTabs();renderChips();renderTab()}
@@ -377,7 +383,7 @@ function accountHtml(){const u=SES.user;
 <div class="fld"><label for="pNew">Naya (6+)</label><input type="password" id="pNew" autocomplete="new-password"></div></div>
 <button class="btnP" id="pSave">Password badlo</button>
 <div class="grp" style="margin-top:20px"><button class="row act red" id="logoutBtn">Logout</button></div>
-<p class="note" style="text-align:center">Broasté Closing · v11</p>`}
+<p class="note" style="text-align:center">Broasté Closing · v12</p>`}
 async function loadUsers(){try{USERS=await rpc('list_users',{p_token:T()})||[];if(TAB==='admin'&&ASEG==='staff')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 async function loadLog(){try{LOG=await rpc('get_activity',{p_token:T(),p_limit:150})||[];if(TAB==='admin'&&ASEG==='activity')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 function userSheet(id){
@@ -578,7 +584,7 @@ function ocrAdd(){
 boot();
 /* naya version aaya ho to purana cache saaf karke khud reload */
 (async()=>{try{const v=(await (await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();
- if(v&&v!=='11'&&sessionStorage.getItem('brV')!==v){sessionStorage.setItem('brV',v);
+ if(v&&v!=='12'&&sessionStorage.getItem('brV')!==v){sessionStorage.setItem('brV',v);
   if(window.caches)for(const k of await caches.keys())await caches.delete(k);
   if(navigator.serviceWorker)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();
   location.reload()}}catch(e){}})();

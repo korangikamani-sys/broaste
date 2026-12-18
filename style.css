@@ -308,3 +308,10 @@ html{scroll-behavior:smooth}
 .today{border:1px solid rgba(255,255,255,.08)}
 @media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.c3{transform:none!important}}
 .langBtn{width:auto;padding:0 11px;font-size:13px;font-weight:700}
+
+/* ---- v12 fixes ---- */
+main{padding-bottom:calc(var(--bb,260px) + 24px)!important}
+body.kb .bar,body.kb .tabs{visibility:hidden}
+body.kb main{padding-bottom:40vh!important}
+.c3{will-change:auto}.c3.tl{will-change:transform}
+html,body{overscroll-behavior-y:none}
