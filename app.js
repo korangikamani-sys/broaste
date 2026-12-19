@@ -211,7 +211,7 @@ function showTab(t){
 }
 function renderTab(){({home:renderHome,closing:renderClosing,stock:()=>{renderStock();loadInv()},reports:renderReports,summary:renderSummary,admin:()=>renderAdmin(true)})[TAB]()}
 function renderAll(){buildTabs();renderChips();renderTab()}
-function startApp(){const lb=$('langBtn');if(lb)lb.textContent=(window.BR_LANG||'ru')==='en'?'Roman':'EN';$('auth').hidden=true;$('app').hidden=false;CUR=today();buildClosing();buildTabs();showTab('home');showSync()}
+function startApp(){setTimeout(()=>{renderK();loadK()},300);const lb=$('langBtn');if(lb)lb.textContent=(window.BR_LANG||'ru')==='en'?'Roman':'EN';$('auth').hidden=true;$('app').hidden=false;CUR=today();buildClosing();buildTabs();showTab('home');showSync()}
 
 /* ---------- HOME ---------- */
 const IC={cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',up:'<path d="M4 17l6-6 4 4 6-7"/><path d="M14 8h6v6"/>',cash:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',bag:'<path d="M6 7h12l1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/>'};
@@ -244,7 +244,7 @@ function renderHome(){
  const days=[];for(let i=6;i>=0;i--)days.push(addDays(td,-i));
  const vals=days.map(d=>dataOf(d)?net(d):0),mx=Math.max(...vals.map(Math.abs),1);
  $('homeBars').innerHTML=days.map((d,i)=>`<div class="br"><span>${pd(d).toLocaleDateString('en-GB',{weekday:'short'})} ${pd(d).getDate()}</span><span class="tr"><i style="width:${vals[i]?Math.max(2,Math.abs(vals[i])/mx*100):0}%${vals[i]<0?';background:var(--neg)':''}"></i></span><b>${vals[i]?n(vals[i]):'—'}</b></div>`).join('');
- renderHomeLow();loadInv();
+ renderHomeLow();renderK();loadInv();loadK();
  const last=ds.slice(0,5);
  $('homeList').innerHTML=last.length?last.map(rowHtml).join(''):'<div class="empty">Abhi koi closing nahi.</div>';
 }
@@ -404,7 +404,7 @@ function accountHtml(){const u=SES.user;
 <div class="fld"><label for="pNew">Naya (6+)</label><input type="password" id="pNew" autocomplete="new-password"></div></div>
 <button class="btnP" id="pSave">Password badlo</button>
 <div class="grp" style="margin-top:20px"><button class="row act red" id="logoutBtn">Logout</button></div>
-<p class="note" style="text-align:center">Broasté Closing · v17</p>`}
+<p class="note" style="text-align:center">Broasté Closing · v18</p>`}
 async function loadUsers(){try{USERS=await rpc('list_users',{p_token:T()})||[];if(TAB==='admin'&&ASEG==='staff')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 async function loadLog(){try{LOG=await rpc('get_activity',{p_token:T(),p_limit:150})||[];if(TAB==='admin'&&ASEG==='activity')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 function userSheet(id){
@@ -710,11 +710,48 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(b.id==='stRefresh'){INV=INV;await loadInv();return flash('Stock refresh ✓')}
 });
 
+/* ---------- KITCHEN MESSAGES ---------- */
+let KM=load('b6_km',[])||[],kBusy=false,kMax=+load('b6_kmax',0)||0,AC=null;
+document.addEventListener('pointerdown',()=>{try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}},{passive:true});
+function beep(){try{if(!AC)return;const t=AC.currentTime;[0,.18].forEach((d,k)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=k?1175:880;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.25,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.16);o.connect(g).connect(AC.destination);o.start(t+d);o.stop(t+d+.18)})}catch(e){}}
+const ago=at=>{const s=Math.max(0,(Date.now()-new Date(at))/1000);return s<60?'abhi':s<3600?Math.floor(s/60)+' min pehle':s<86400?Math.floor(s/3600)+' ghante pehle':Math.floor(s/86400)+' din pehle'};
+async function loadK(){if(!T()||!navigator.onLine||kBusy)return;kBusy=true;
+ try{KM=await rpc('get_kmsgs',{p_token:T(),p_limit:30})||[];store('b6_km',KM);
+  const top=KM.length?KM[0].id:0;if(top>kMax){if(kMax&&KM.some(m=>m.id>kMax&&!m.mine)){beep();try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}}kMax=top;store('b6_kmax',kMax)}
+  renderK()}catch(e){}
+ kBusy=false}
+function renderK(){
+ const un=KM.filter(m=>!m.seen&&!m.mine),b=$('kBan');
+ if(b){const m=un[0];b.innerHTML=m?`<div class="kban"><div class="kbi">👨‍🍳</div><div class="kbt"><small>Kitchen · <span data-nt>${esc(m.who||'')}</span> · ${ago(m.at)}${un.length>1?` · +${un.length-1}`:''}</small><p data-nt>${esc(m.text)}</p></div><button data-kack="${m.id}">Theek hai ✓</button></div>`:''}
+ const h=$('homeK');if(!h)return;
+ const last=KM.slice(0,4);
+ h.innerHTML=`<p class="lbl">Kitchen se paighaam</p><div class="grp kgrp">${last.length?last.map(m=>`<div class="row km${m.seen||m.mine?'':' new'}"><span class="t"><span class="kmt" data-nt>${esc(m.text)}</span><span class="s"><span data-nt>${esc(m.who||'')}</span> · ${ago(m.at)}${m.seenBy&&m.seenBy.length?` · ✓ <span data-nt>${esc(m.seenBy.join(', '))}</span>`:''}</span></span>${m.mine||isAdmin()?`<button class="x" data-kdel="${m.id}" aria-label="Hatao">×</button>`:''}</div>`).join(''):'<div class="empty">Abhi koi paighaam nahi.</div>'}<button class="row act" id="kNew">👨‍🍳 Kitchen se message bhejo</button></div>`;
+}
+function stockLine(){const pick=c=>INV.filter(i=>i.active&&i.category===c).map(i=>`${i.name} ${q3(i.stock)}`).join(' · ');
+ return [pick('Chicken pieces'),pick('Burgers')].filter(Boolean).join('\n')}
+function kSheet(){
+ const st=stockLine();
+ sheet('Kitchen message',`<div class="grp" style="padding:10px"><textarea id="kTxt" rows="4" maxlength="600" placeholder="Jaise: Thigh sirf 5 bachi hain, Zing X ka order abhi mat lo" data-nt></textarea></div>
+<div class="kchips">${st?'<button data-kins="__stock">📦 Abhi ka stock daalo</button>':''}${['khatam hai, order mat lo','sirf thore bache hain','10 minute wait hai','naya maal tayyar hai','pehle purana maal nikalo'].map(x=>`<button data-kins="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+<button class="btnP" id="kSend">Counter ko bhejo</button><p class="note" style="margin-top:8px">Message sab phones par upar patti mein aayega, awaaz ke saath. Counter wale "Theek hai ✓" dabayenge to aap ko pata chal jayega kis ne dekha.</p>`);
+}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
+ if(D.kack){try{await rpc('ack_kmsg',{p_token:T(),p_id:+D.kack});const m=KM.find(x=>x.id===+D.kack);if(m)m.seen=true;renderK()}catch(x){flash(errText(x))}return}
+ if(D.kdel){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='?';return}try{await rpc('delete_kmsg',{p_token:T(),p_id:+D.kdel});KM=KM.filter(x=>x.id!==+D.kdel);renderK()}catch(x){flash(errText(x))}return}
+ if(D.kins){const t=$('kTxt');if(!t)return;const add=D.kins==='__stock'?stockLine():D.kins;t.value=(t.value.trim()?t.value.trim()+(D.kins==='__stock'?'\n':' '):'')+add;t.focus();return}
+ if(b.id==='kNew')return kSheet();
+ if(b.id==='kSend'){const t=$('kTxt').value.trim();if(!t)return flash('Message likhein');if(!navigator.onLine)return flash('Internet nahi hai');b.disabled=true;
+  try{await rpc('post_kmsg',{p_token:T(),p_text:t});closeSheet();flash('Counter ko bhej diya ✓');await loadK()}catch(x){flash(errText(x))}b.disabled=false;return}
+});
+setInterval(()=>{if(T()&&!document.hidden)loadK()},10000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&T())loadK()});
+setInterval(()=>{if(TAB==='home'&&!document.hidden)renderK()},60000);
+
 /* ---------- start ---------- */
 boot();
 /* naya version aaya ho to purana cache saaf karke khud reload */
 (async()=>{try{const v=(await (await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();
- if(v&&v!=='17'&&sessionStorage.getItem('brV')!==v){sessionStorage.setItem('brV',v);
+ if(v&&v!=='18'&&sessionStorage.getItem('brV')!==v){sessionStorage.setItem('brV',v);
   if(window.caches)for(const k of await caches.keys())await caches.delete(k);
   if(navigator.serviceWorker)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();
   location.reload()}}catch(e){}})();
