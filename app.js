@@ -73,7 +73,7 @@ function countTo(el,v,pre){const from=CU.get(el)??v;CU.set(el,v);if(from===v||ma
 const flash=t=>{const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(flash.t);flash.t=setTimeout(()=>m.classList.remove('on'),2000)};
 const copy=async t=>{try{await navigator.clipboard.writeText(t);flash('Copy ho gaya ✓')}catch(e){flash('Copy nahi hua')}};
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
-const ERR={WRONG_LOGIN:'Username ya password ghalat hai',TOO_MANY_TRIES:'Bohat ghalat koshishen. 10 minute baad try karein',USER_DISABLED:'Ye account band hai. Admin se baat karein',
+const ERR={NAME_REQUIRED:'Naam likhein',ITEM_MISSING:'Item nahi mila',BAD_QTY:'Quantity sahi likhein',WRONG_LOGIN:'Username ya password ghalat hai',TOO_MANY_TRIES:'Bohat ghalat koshishen. 10 minute baad try karein',USER_DISABLED:'Ye account band hai. Admin se baat karein',
  LOGIN_REQUIRED:'Dobara login karein',ADMIN_ONLY:'Sirf admin ye kar sakta hai',LOCKED:'Ye closing lock hai',TOO_OLD:'Itni purani closing staff nahi badal sakta',
  PASSWORD_SHORT:'Password kam se kam 6 huroof ka ho',WRONG_PASSWORD:'Purana password ghalat hai',ALREADY_SETUP:'Admin pehle se bana hua hai',SELF_DEMOTE:'Apna admin account band nahi kar sakte',
  DUP:'Ye username pehle se hai',NET:'Internet nahi hai',IMAGE_BAD:'Tasveer sahi nahi',IMAGE_LIMIT:'Is din ki 30 tasveerein ho chuki hain'};
@@ -189,11 +189,12 @@ const ICON={
  closing:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
  reports:'<path d="M4 6h16M4 12h16M4 18h10"/>',
  summary:'<path d="M5 20V11M12 20V5M19 20v-7"/>',
+ stock:'<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/>',
  admin:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'
 };
 let TAB='home';
 function buildTabs(){
- const t=[['home','Home'],['closing','Closing'],['reports','Reports'],['summary','Summary'],['admin',isAdmin()?'Admin':'Account']];
+ const t=[['home','Home'],['closing','Closing'],['stock','Stock'],['reports','Reports'],['summary','Summary'],['admin',isAdmin()?'Admin':'Account']];
  $('tabs').innerHTML=t.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${k===TAB}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${l}</button>`).join('');
 }
 function fitBottom(){const tb=document.querySelector('.tabs'),br=document.querySelector('.bar');const h=(tb?tb.offsetHeight:0)+(TAB==='closing'&&br?br.offsetHeight:0);document.documentElement.style.setProperty('--bb',h+'px')}
@@ -204,11 +205,11 @@ document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('i
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!(a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=file]):not([type=date]),textarea,select')))document.body.classList.remove('kb')},60));
 function showTab(t){
  TAB=t;
- for(const x of['home','closing','reports','summary','admin'])$('tab-'+x).hidden=x!==t;
+ for(const x of['home','closing','stock','reports','summary','admin'])$('tab-'+x).hidden=x!==t;
  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
  renderTab();scrollTo(0,0);requestAnimationFrame(fitBottom);
 }
-function renderTab(){({home:renderHome,closing:renderClosing,reports:renderReports,summary:renderSummary,admin:()=>renderAdmin(true)})[TAB]()}
+function renderTab(){({home:renderHome,closing:renderClosing,stock:()=>{renderStock();loadInv()},reports:renderReports,summary:renderSummary,admin:()=>renderAdmin(true)})[TAB]()}
 function renderAll(){buildTabs();renderChips();renderTab()}
 function startApp(){const lb=$('langBtn');if(lb)lb.textContent=(window.BR_LANG||'ru')==='en'?'Roman':'EN';$('auth').hidden=true;$('app').hidden=false;CUR=today();buildClosing();buildTabs();showTab('home');showSync()}
 
@@ -243,6 +244,7 @@ function renderHome(){
  const days=[];for(let i=6;i>=0;i--)days.push(addDays(td,-i));
  const vals=days.map(d=>dataOf(d)?net(d):0),mx=Math.max(...vals.map(Math.abs),1);
  $('homeBars').innerHTML=days.map((d,i)=>`<div class="br"><span>${pd(d).toLocaleDateString('en-GB',{weekday:'short'})} ${pd(d).getDate()}</span><span class="tr"><i style="width:${vals[i]?Math.max(2,Math.abs(vals[i])/mx*100):0}%${vals[i]<0?';background:var(--neg)':''}"></i></span><b>${vals[i]?n(vals[i]):'—'}</b></div>`).join('');
+ renderHomeLow();loadInv();
  const last=ds.slice(0,5);
  $('homeList').innerHTML=last.length?last.map(rowHtml).join(''):'<div class="empty">Abhi koi closing nahi.</div>';
 }
@@ -354,7 +356,7 @@ function csv(){
 
 /* ---------- ADMIN / ACCOUNT ---------- */
 let ASEG='staff',USERS=[],LOG=[];
-const ACT={image_add:'Slip/screenshot lagaya',image_delete:'Tasveer hatai',login:'Login kiya',login_fail:'Ghalat password',setup:'Admin bana',closing_new:'Nayi closing',closing_delete:'Closing delete',closing_lock:'Closing lock',closing_unlock:'Closing unlock',settings:'Settings badli',user_new:'Naya staff',user_edit:'Staff badla',password:'Password badla'};
+const ACT={inv_in:'Stock aaya',inv_out:'Stock istemal',inv_waste:'Wastage',inv_count:'Stock ginti',inv_delete:'Stock entry hatai',inv_item_new:'Naya stock item',inv_item_edit:'Stock item badla',image_add:'Slip/screenshot lagaya',image_delete:'Tasveer hatai',login:'Login kiya',login_fail:'Ghalat password',setup:'Admin bana',closing_new:'Nayi closing',closing_delete:'Closing delete',closing_lock:'Closing lock',closing_unlock:'Closing unlock',settings:'Settings badli',user_new:'Naya staff',user_edit:'Staff badla',password:'Password badla'};
 function renderAdmin(fresh=true){
  if(!isAdmin()){$('admTitle').textContent='Account';$('admSeg').hidden=true;$('adminBody').innerHTML=accountHtml();return}
  $('admTitle').textContent='Admin';$('admSeg').hidden=false;
@@ -402,7 +404,7 @@ function accountHtml(){const u=SES.user;
 <div class="fld"><label for="pNew">Naya (6+)</label><input type="password" id="pNew" autocomplete="new-password"></div></div>
 <button class="btnP" id="pSave">Password badlo</button>
 <div class="grp" style="margin-top:20px"><button class="row act red" id="logoutBtn">Logout</button></div>
-<p class="note" style="text-align:center">Broasté Closing · v14</p>`}
+<p class="note" style="text-align:center">Broasté Closing · v15</p>`}
 async function loadUsers(){try{USERS=await rpc('list_users',{p_token:T()})||[];if(TAB==='admin'&&ASEG==='staff')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 async function loadLog(){try{LOG=await rpc('get_activity',{p_token:T(),p_limit:150})||[];if(TAB==='admin'&&ASEG==='activity')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 function userSheet(id){
@@ -600,11 +602,109 @@ function ocrAdd(){
  queueSave(CUR,S);closeSheet();renderClosing();flash(c+' entries add ho gayin ✓');
 }
 
+/* ---------- STOCK / INVENTORY ---------- */
+let INV=load('b6_inv',[])||[],INVM=load('b6_invm',[])||[],CATF='',invBusy=false;
+const KIND={in:['Aaya','+','pos'],out:['Istemal','−','neg'],waste:['Wastage','−','neg'],count:['Ginti','=','']};
+const q3=x=>{x=+x||0;return Math.round(x*100)/100===Math.round(x)?n(x):(Math.round(x*100)/100).toLocaleString('en-PK')};
+const lowItems=()=>INV.filter(i=>i.active&&+i.min>0&&+i.stock<=+i.min);
+async function loadInv(){if(!T()||!navigator.onLine||invBusy)return;invBusy=true;
+ try{const [a,b]=await Promise.all([rpc('get_inventory',{p_token:T()}),rpc('inv_moves_list',{p_token:T(),p_from:addDays(today(),-1),p_limit:300})]);
+  INV=a||[];INVM=b||[];store('b6_inv',INV);store('b6_invm',INVM);
+  if(TAB==='stock')renderStock();if(TAB==='home')renderHomeLow()}catch(e){if(e!=='NET'&&e!=='LOGIN_REQUIRED')flash(errText(e))}
+ invBusy=false}
+function renderHomeLow(){const el=$('homeLow');if(!el)return;const lo=lowItems();
+ el.innerHTML=lo.length?`<p class="lbl">Kam stock</p><div class="grp lowc"><button class="row chev" data-tab="stock"><span class="t">${lo.slice(0,6).map(i=>`<span class="lowtag" data-nt>${esc(i.name)} · ${q3(i.stock)} ${esc(i.unit)}</span>`).join('')}${lo.length>6?`<span class="lowtag">+${lo.length-6}</span>`:''}</span></button></div>`:''}
+function renderStock(){
+ const act=INV.filter(i=>i.active),lo=lowItems(),td=today();
+ const buy=INVM.filter(m=>m.kind==='in'&&m.day===td).reduce((t,m)=>t+(+m.cost||0),0);
+ $('stKpi').innerHTML=`<div><span>Items</span><b>${act.length}</b></div><div><span>Kam stock</span><b class="${lo.length?'neg':''}">${lo.length}</b></div><div style="grid-column:1/-1"><span>Aaj ki khareed</span><b>Rs. ${n(buy)}</b></div>`;
+ const cats=[...new Set(act.map(i=>i.category))].sort();
+ $('stCats').innerHTML=cats.length>1?['',...cats].map(c=>`<button data-cat="${esc(c)}" aria-pressed="${CATF===c}" ${c?'data-nt':''}>${c?esc(c):'Sab'}</button>`).join(''):'';
+ const q=$('sq').value.trim().toLowerCase();
+ let list=(isAdmin()?INV:act).filter(i=>(!CATF||i.category===CATF)&&(!q||i.name.toLowerCase().includes(q)||i.category.toLowerCase().includes(q)));
+ if(!INV.length){$('stList').innerHTML=`<div class="grp"><div class="empty">${isAdmin()?'Abhi koi stock item nahi. Neeche se item banayein ya starter list daal dein.':'Abhi koi stock item nahi. Admin items banayega.'}</div></div>`}
+ else if(!list.length)$('stList').innerHTML='<div class="grp"><div class="empty">Kuch nahi mila.</div></div>';
+ else{let h='',cur=null;
+  for(const i of list.sort((a,b)=>a.category.localeCompare(b.category)||a.name.localeCompare(b.name))){
+   if(i.category!==cur){if(cur!==null)h+='</div>';h+=`<div class="month"><b data-nt>${esc(i.category)}</b></div><div class="grp">`;cur=i.category}
+   const low=+i.min>0&&+i.stock<=+i.min,pc=+i.min>0?Math.max(3,Math.min(100,+i.stock/(+i.min*3)*100)):Math.min(100,+i.stock>0?60:0);
+   h+=`<button class="row chev stk${i.active?'':' off'}" data-item="${i.id}"><span class="t"><span class="dt" data-nt>${esc(i.name)}</span>${i.active?'':'<span class="tag off">BAND</span>'}${low?'<span class="tag lowt">KAM</span>':''}<span class="s">${+i.min>0?'Kam se kam '+q3(i.min)+' '+esc(i.unit):'Hadd set nahi'}</span><span class="sb"><i style="width:${pc}%${low?';background:var(--neg)':''}"></i></span></span><b class="${low?'neg':''}">${q3(i.stock)} <small data-nt>${esc(i.unit)}</small></b></button>`}
+  $('stList').innerHTML=h+'</div>'}
+ $('stAdmin').innerHTML=isAdmin()?`<div class="grp"><button class="row act" data-itemedit="new">+ Naya stock item</button>${INV.length?'':'<button class="row act" id="stStarter">Starter list daalo (baad mein badal sakte hain)</button>'}<button class="row act" id="stCsv">Stock report (CSV)</button></div>`:'';
+ const tm=INVM.filter(m=>m.day===td);
+ $('stToday').innerHTML=tm.length?tm.map(moveRow).join(''):'<div class="empty">Aaj koi stock entry nahi.</div>';
+}
+function moveRow(m){const k=KIND[m.kind]||['?','',''];
+ return `<div class="row log"><span class="t"><span class="w" data-nt>${esc(m.item)}</span> · ${k[0]}${m.note?' · <span data-nt>'+esc(m.note)+'</span>':''}<time>${esc(m.who||'')} · ${new Date(m.at).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}${+m.cost?' · Rs. '+n(m.cost):''}</time></span><b class="${k[2]}">${k[1]}${q3(m.qty)} <small data-nt>${esc(m.unit)}</small></b>${isAdmin()||m.mine?`<button class="x" data-mvdel="${m.id}" aria-label="Hatao">×</button>`:''}</div>`}
+let MVK='in';
+function itemSheet(id){const i=INV.find(x=>x.id===id);if(!i)return;MVK=MVK||'in';
+ sheet(i.name,`<div class="kpi2"><div><span>Abhi stock</span><b>${q3(i.stock)} <small data-nt>${esc(i.unit)}</small></b></div><div><span>Kam se kam</span><b>${+i.min>0?q3(i.min):'—'}</b></div></div>
+<div class="seg" id="mvSeg">${Object.entries(KIND).map(([k,v])=>`<button data-mvk="${k}" aria-selected="${k===MVK}">${v[0]}</button>`).join('')}</div>
+<div class="grp">
+<div class="fld"><label for="mvQty" id="mvQl">Kitna</label><input type="text" inputmode="decimal" id="mvQty" placeholder="0"><span class="s" data-nt>${esc(i.unit)}</span></div>
+<div class="fld" id="mvCostF"><label for="mvCost">Qeemat (Rs)</label><input type="text" inputmode="decimal" id="mvCost" placeholder="0"></div>
+<div class="fld"><label for="mvNote">Note</label><input type="text" id="mvNote" placeholder="Optional" data-nt></div>
+<div class="fld" id="mvExpF"><label for="mvExp">Aaj ke Daily Expense mein bhi daalo</label><input type="checkbox" class="tog" id="mvExp" checked></div>
+</div>
+<p class="note" id="mvHint" style="margin:-6px 4px 12px"></p>
+<button class="btnP" data-mvsave="${i.id}">Save karo</button>
+${isAdmin()?`<div class="grp" style="margin-top:14px"><button class="row act" data-itemedit="${i.id}">Item badlo</button></div>`:''}
+<p class="lbl">Is item ki history</p><div class="grp" id="mvHist"><div class="empty ld">Load ho raha hai…</div></div>`);
+ mvKind(MVK);
+ rpc('inv_moves_list',{p_token:T(),p_item:id,p_limit:40}).then(r=>{const el=$('mvHist');if(el)el.innerHTML=(r&&r.length)?r.map(moveRow).join(''):'<div class="empty">Abhi koi entry nahi.</div>'}).catch(()=>{const el=$('mvHist');if(el)el.innerHTML='<div class="empty">Internet chahiye.</div>'});
+}
+function mvKind(k){MVK=k;document.querySelectorAll('[data-mvk]').forEach(b=>b.setAttribute('aria-selected',b.dataset.mvk===k));
+ const cf=$('mvCostF'),ef=$('mvExpF');if(cf)cf.hidden=k!=='in';if(ef)ef.hidden=k!=='in';
+ const h=$('mvHint');if(h)h.textContent={in:'Naya maal aaya: stock mein plus hoga.',out:'Kitchen mein istemal hua: stock se minus hoga.',waste:'Kharab / zaya hua: stock se minus hoga.',count:'Asal mein kitna para hai gin kar likhein: stock isi par set ho jayega.'}[k];
+ const ql=$('mvQl');if(ql)ql.textContent=k==='count'?'Gin kar kitna hai':'Kitna'}
+async function saveMove(id,btn){
+ const i=INV.find(x=>x.id===id),qty=num($('mvQty').value),cost=MVK==='in'?num($('mvCost').value):0,note=$('mvNote').value.trim();
+ if(!(qty>0)&&!(MVK==='count'&&$('mvQty').value.trim()!==''))return flash('Quantity sahi likhein');
+ if(!navigator.onLine)return flash('Internet nahi hai');
+ btn.disabled=true;
+ try{await rpc('add_inv_move',{p_token:T(),p_item:id,p_day:today(),p_kind:MVK,p_qty:qty,p_cost:cost,p_note:note});
+  if(MVK==='in'&&cost>0&&$('mvExp').checked){const td=today(),D=clean(dataOf(td));if(!(C.closings[td]&&C.closings[td].locked&&!isAdmin())){D.exp.push({d:i.name+' (stock)',a:cost});queueSave(td,D);if(CUR===td)S=D}}
+  closeSheet();flash('Save ho gaya ✓');await loadInv();
+ }catch(e){flash(errText(e))}btn.disabled=false}
+function itemEditSheet(id){const i=id==='new'?{name:'',unit:'pcs',category:'',min:0,active:true}:INV.find(x=>x.id===+id);if(!i)return;
+ const cats=[...new Set(INV.map(x=>x.category))];
+ sheet(id==='new'?'Naya stock item':'Item badlo',`<div class="grp">
+<div class="fld"><label for="ieName">Naam</label><input type="text" id="ieName" value="${esc(i.name)}" placeholder="jaise Bun" data-nt></div>
+<div class="fld"><label for="ieUnit">Unit</label><input type="text" id="ieUnit" value="${esc(i.unit)}" list="units" data-nt><datalist id="units">${['pcs','kg','ltr','gram','packet','box','dozen','cylinder','bottle','carton'].map(u=>`<option value="${u}">`).join('')}</datalist></div>
+<div class="fld"><label for="ieCat">Category</label><input type="text" id="ieCat" value="${esc(i.category)}" list="cats" placeholder="jaise Bread" data-nt><datalist id="cats">${[...new Set([...cats,'Chicken','Bread','Sauces','Oil & Coating','Fries & Veg','Packaging','Drinks','Other'])].map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
+<div class="fld"><label for="ieMin">Kam se kam (alert)</label><input type="text" inputmode="decimal" id="ieMin" value="${+i.min||''}" placeholder="0"></div>
+<div class="fld"><label for="ieAct">Item chalu</label><input type="checkbox" class="tog" id="ieAct" ${i.active?'checked':''}></div></div>
+<button class="btnP" data-iesave="${id}">Save karo</button><p class="note" style="margin-top:8px">Stock "Kam se kam" se neeche jaye to Home aur Stock par alert aata hai.</p>`)}
+async function saveItem(id,btn){
+ const p={p_token:T(),p_id:id==='new'?null:+id,p_name:$('ieName').value.trim(),p_unit:$('ieUnit').value.trim(),p_category:$('ieCat').value.trim(),p_min:num($('ieMin').value),p_active:$('ieAct').checked};
+ if(!p.p_name)return flash('Naam likhein');btn.disabled=true;
+ try{await rpc('save_inv_item',p);closeSheet();flash('Save ho gaya ✓');await loadInv()}catch(e){flash(errText(e))}btn.disabled=false}
+const STARTER=[['Chicken','kg','Chicken',20],['Fillet','kg','Chicken',5],['Bun','pcs','Bread',50],['Pita bread','pcs','Bread',20],['Cooking oil','ltr','Oil & Coating',20],['Coating flour','kg','Oil & Coating',10],['Masala / marinade','kg','Oil & Coating',2],['Fries','kg','Fries & Veg',10],['Lettuce','kg','Fries & Veg',1],['Cheese slices','pcs','Sauces',50],['Garlic mayo','kg','Sauces',3],['Ketchup sachet','pcs','Sauces',100],['Broast box','pcs','Packaging',50],['Burger box','pcs','Packaging',50],['Fries box','pcs','Packaging',50],['Paper bag','pcs','Packaging',50],['Soft drink 500ml','pcs','Drinks',24],['Water bottle','pcs','Drinks',24],['Gas cylinder','cylinder','Other',1]];
+async function addStarter(btn){if(btn.dataset.arm!=='1'){btn.dataset.arm='1';btn.textContent='Pakka? '+STARTER.length+' items ban jayenge';return}
+ btn.disabled=true;try{for(const[nm,u,c,m]of STARTER)await rpc('save_inv_item',{p_token:T(),p_id:null,p_name:nm,p_unit:u,p_category:c,p_min:m,p_active:true});flash(STARTER.length+' items ban gaye ✓');await loadInv()}catch(e){flash(errText(e))}btn.disabled=false}
+async function stockCsv(){try{const m=await rpc('inv_moves_list',{p_token:T(),p_from:addDays(today(),-60),p_limit:1000})||[];const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+ const L=[['Date','Time','Item','Type','Qty','Unit','Cost (Rs)','Note','By'].map(q).join(',')];for(const x of m)L.push([x.day,new Date(x.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),x.item,(KIND[x.kind]||[x.kind])[0],x.qty,x.unit,x.cost,x.note,x.who||''].map(q).join(','));
+ L.push('','"Current stock"');L.push(['Item','Category','Stock','Unit','Min'].map(q).join(','));for(const i of INV)L.push([i.name,i.category,i.stock,i.unit,i.min].map(q).join(','));
+ download('broaste-stock-'+today()+'.csv','\ufeff'+L.join('\n'),'text/csv')}catch(e){flash(errText(e))}}
+$('sq').addEventListener('input',renderStock);
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
+ if(D.cat!==undefined){CATF=D.cat;return renderStock()}
+ if(D.item)return itemSheet(+D.item);
+ if(D.mvk)return mvKind(D.mvk);
+ if(D.mvsave)return saveMove(+D.mvsave,b);
+ if(D.itemedit)return itemEditSheet(D.itemedit);
+ if(D.iesave)return saveItem(D.iesave,b);
+ if(D.mvdel){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='?';return}try{await rpc('delete_inv_move',{p_token:T(),p_id:+D.mvdel});flash('Hat gayi');closeSheet();await loadInv()}catch(x){flash(errText(x))}return}
+ if(b.id==='stStarter')return addStarter(b);
+ if(b.id==='stCsv')return stockCsv();
+ if(b.id==='stRefresh'){INV=INV;await loadInv();return flash('Stock refresh ✓')}
+});
+
 /* ---------- start ---------- */
 boot();
 /* naya version aaya ho to purana cache saaf karke khud reload */
 (async()=>{try{const v=(await (await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();
- if(v&&v!=='14'&&sessionStorage.getItem('brV')!==v){sessionStorage.setItem('brV',v);
+ if(v&&v!=='15'&&sessionStorage.getItem('brV')!==v){sessionStorage.setItem('brV',v);
   if(window.caches)for(const k of await caches.keys())await caches.delete(k);
   if(navigator.serviceWorker)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();
   location.reload()}}catch(e){}})();

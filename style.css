@@ -344,3 +344,17 @@ html,body{overscroll-behavior-y:none}
  #printArea .net td{font-weight:700;font-size:14px}
  *{animation:none!important;transition:none!important}
 }
+/* ---- stock ---- */
+.cats{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;background:var(--card);border-radius:16px;padding:7px 13px;font-size:14px;font-weight:600;min-height:34px;box-shadow:var(--lift)}
+.cats button[aria-pressed=true]{background:var(--acc);color:var(--on)}
+.stk .sb{display:block;height:4px;border-radius:2px;background:var(--fill);margin-top:6px;overflow:hidden;max-width:220px}
+.stk .sb i{display:block;height:100%;background:var(--pos);border-radius:2px}
+.stk b small,.log b small,.kpi2 b small{font-size:12px;color:var(--mute);font-weight:600}
+.stk.off{opacity:.55}
+.tag.lowt{background:light-dark(#fde8e6,#3a1714);color:var(--neg)}
+.lowc .t{display:flex;flex-wrap:wrap;gap:6px}
+.lowtag{background:light-dark(#fde8e6,#3a1714);color:var(--neg);border-radius:8px;padding:4px 8px;font-size:13px;font-weight:600}
+.log .x{width:36px;height:36px;color:var(--mute);font-size:20px;flex:none}
+.fld .s{color:var(--mute);font-size:14px;flex:none}
+.tabs button{font-size:10px}
