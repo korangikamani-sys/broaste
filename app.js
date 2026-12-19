@@ -404,7 +404,7 @@ function accountHtml(){const u=SES.user;
 <div class="fld"><label for="pNew">Naya (6+)</label><input type="password" id="pNew" autocomplete="new-password"></div></div>
 <button class="btnP" id="pSave">Password badlo</button>
 <div class="grp" style="margin-top:20px"><button class="row act red" id="logoutBtn">Logout</button></div>
-<p class="note" style="text-align:center">Broasté Closing · v16</p>`}
+<p class="note" style="text-align:center">Broasté Closing · v17</p>`}
 async function loadUsers(){try{USERS=await rpc('list_users',{p_token:T()})||[];if(TAB==='admin'&&ASEG==='staff')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 async function loadLog(){try{LOG=await rpc('get_activity',{p_token:T(),p_limit:150})||[];if(TAB==='admin'&&ASEG==='activity')renderAdmin(false)}catch(e){if(e!=='NET')flash(errText(e))}}
 function userSheet(id){
@@ -613,17 +613,22 @@ async function loadInv(){if(!T()||!navigator.onLine||invBusy)return;invBusy=true
   if(TAB==='stock')renderStock();if(TAB==='home')renderHomeLow()}catch(e){if(e!=='NET'&&e!=='LOGIN_REQUIRED')flash(errText(e))}
  invBusy=false}
 function renderHomeLow(){const el=$('homeLow');if(!el)return;if(SET().stockLock&&!isAdmin()){el.innerHTML='';return}const lo=lowItems();
- el.innerHTML=lo.length?`<p class="lbl">Kam stock</p><div class="grp lowc"><button class="row chev" data-tab="stock"><span class="t">${lo.slice(0,6).map(i=>`<span class="lowtag" data-nt>${esc(i.name)} · ${q3(i.stock)} ${esc(i.unit)}</span>`).join('')}${lo.length>6?`<span class="lowtag">+${lo.length-6}</span>`:''}</span></button></div>`:''}
+ const pc=INV.filter(i=>i.active&&(i.category==='Chicken pieces'||i.category==='Burgers'));
+ const pcH=pc.length?`<p class="lbl">Bacha hua maal</p><div class="grp"><button class="row chev" data-tab="stock"><span class="t pcs">${pc.map(i=>`<span class="pcc${+i.min>0&&+i.stock<=+i.min?' lo':''}"><small data-nt>${esc(i.name)}</small><b>${q3(i.stock)}</b></span>`).join('')}</span></button></div>`:'';
+ el.innerHTML=pcH+(lo.length?`<p class="lbl">Kam stock</p><div class="grp lowc"><button class="row chev" data-tab="stock"><span class="t">${lo.slice(0,6).map(i=>`<span class="lowtag" data-nt>${esc(i.name)} · ${q3(i.stock)} ${esc(i.unit)}</span>`).join('')}${lo.length>6?`<span class="lowtag">+${lo.length-6}</span>`:''}</span></button></div>`:'')}
 function renderStock(){
  const LK=!!SET().stockLock;$('tab-stock').classList.toggle('stLocked',LK&&!isAdmin());
  $('stLock').innerHTML=LK?(isAdmin()?`<div class="lockBan adm"><span>🔒 Staff ke liye lock hai · unhein "abhi ban raha hai" dikh raha hai</span><button id="stUnlock">Live karo</button></div>`:`<div class="uc"><div class="ucIc">🚧</div><b>Stock system abhi ban raha hai</b><p>Jald live hoga. Tab tak closing pehle ki tarah karte rahein.</p><div class="tick"><span>BROASTÉ · Inventory jald aa raha hai · Stock · Khareed · Istemal · Wastage · Ginti · </span><span>BROASTÉ · Inventory jald aa raha hai · Stock · Khareed · Istemal · Wastage · Ginti · </span></div></div>`):(isAdmin()?`<div class="lockBan"><span>🟢 Stock sab ke liye live hai</span><button id="stLockBtn">Lock karo</button></div>`:'');
  const act=INV.filter(i=>i.active),lo=lowItems(),td=today();
+ const TILE=[['Chicken pieces','Chicken pieces · kitne bache'],['Burgers','Burgers · kitne bache']];
+ $('stTiles').innerHTML=TILE.map(([c,t])=>{const it=act.filter(i=>i.category===c);if(!it.length)return'';
+  return `<p class="lbl">${t}</p><div class="tiles">${it.map(i=>{const low=+i.min>0&&+i.stock<=+i.min;return `<div class="tile${low?' low':''}"><button class="tn" data-item="${i.id}" data-nt>${esc(i.name)}</button><b>${q3(i.stock)}</b><span class="tu">${low?'KAM':esc(i.unit)}</span><div class="tb"><button class="qm" data-qk="out" data-qi="${i.id}" aria-label="Minus">−</button><button class="qp" data-qk="in" data-qi="${i.id}" aria-label="Plus">+</button></div></div>`}).join('')}</div>`}).join('');
  const buy=INVM.filter(m=>m.kind==='in'&&m.day===td).reduce((t,m)=>t+(+m.cost||0),0);
  $('stKpi').innerHTML=`<div><span>Items</span><b>${act.length}</b></div><div><span>Kam stock</span><b class="${lo.length?'neg':''}">${lo.length}</b></div><div style="grid-column:1/-1"><span>Aaj ki khareed</span><b>Rs. ${n(buy)}</b></div>`;
  const cats=[...new Set(act.map(i=>i.category))].sort();
  $('stCats').innerHTML=cats.length>1?['',...cats].map(c=>`<button data-cat="${esc(c)}" aria-pressed="${CATF===c}" ${c?'data-nt':''}>${c?esc(c):'Sab'}</button>`).join(''):'';
  const q=$('sq').value.trim().toLowerCase();
- let list=(isAdmin()?INV:act).filter(i=>(!CATF||i.category===CATF)&&(!q||i.name.toLowerCase().includes(q)||i.category.toLowerCase().includes(q)));
+ let list=(isAdmin()?INV:act).filter(i=>(CATF||!(['Chicken pieces','Burgers'].includes(i.category)&&i.active))&&(!CATF||i.category===CATF)&&(!q||i.name.toLowerCase().includes(q)||i.category.toLowerCase().includes(q)));
  if(!INV.length){$('stList').innerHTML=`<div class="grp"><div class="empty">${isAdmin()?'Abhi koi stock item nahi. Neeche se item banayein ya starter list daal dein.':'Abhi koi stock item nahi. Admin items banayega.'}</div></div>`}
  else if(!list.length)$('stList').innerHTML='<div class="grp"><div class="empty">Kuch nahi mila.</div></div>';
  else{let h='',cur=null;
@@ -709,7 +714,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 boot();
 /* naya version aaya ho to purana cache saaf karke khud reload */
 (async()=>{try{const v=(await (await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();
- if(v&&v!=='16'&&sessionStorage.getItem('brV')!==v){sessionStorage.setItem('brV',v);
+ if(v&&v!=='17'&&sessionStorage.getItem('brV')!==v){sessionStorage.setItem('brV',v);
   if(window.caches)for(const k of await caches.keys())await caches.delete(k);
   if(navigator.serviceWorker)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();
   location.reload()}}catch(e){}})();
