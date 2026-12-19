@@ -358,3 +358,22 @@ html,body{overscroll-behavior-y:none}
 .log .x{width:36px;height:36px;color:var(--mute);font-size:20px;flex:none}
 .fld .s{color:var(--mute);font-size:14px;flex:none}
 .tabs button{font-size:10px}
+.stk{padding:0 8px 0 0}
+.stk .stIn{flex:1;display:flex;align-items:center;gap:10px;padding:12px 4px 12px 14px;text-align:left;min-height:56px}
+.stk .stIn .t{flex:1}
+.qb{display:flex;gap:6px;flex:none}
+.qb button{width:38px;height:38px;border-radius:19px;font-size:22px;font-weight:600;line-height:1;display:grid;place-items:center}
+.qm{background:light-dark(#fde8e6,#3a1714);color:var(--neg)}.qp{background:light-dark(#e3f5ea,#12301f);color:var(--pos)}
+.lockBan{display:flex;align-items:center;justify-content:space-between;gap:10px;background:light-dark(#e3f5ea,#12301f);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:14px;font-weight:600}
+.lockBan.adm{background:light-dark(#fff3d6,#3a2a0a)}
+.lockBan button{background:var(--acc);color:var(--on);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;flex:none}
+.uc{background:linear-gradient(160deg,#1a1a1a,#000);color:#fff;border-radius:22px;padding:26px 18px 0;text-align:center;overflow:hidden;box-shadow:0 18px 40px -16px rgba(0,0,0,.5);margin:6px 0 16px}
+.ucIc{font-size:46px;animation:bob 2.2s ease-in-out infinite}
+.uc b{display:block;font-size:22px;margin:6px 0 4px}
+.uc p{color:#b0b0b5;font-size:14px;margin:0 0 18px}
+.tick{display:flex;white-space:nowrap;background:#f2a516;color:#111;font-weight:800;font-size:13px;letter-spacing:.3px;padding:9px 0;overflow:hidden;margin:0 -18px}
+.tick span{flex:none;padding-right:20px;animation:tick 14s linear infinite}
+@keyframes tick{to{transform:translateX(-100%)}}
+@keyframes bob{50%{transform:translateY(-6px) rotate(-4deg)}}
+.stLocked>:not(.chead):not(#stLock){display:none!important}
+@media (prefers-reduced-motion:reduce){.tick span,.ucIc{animation:none}}
