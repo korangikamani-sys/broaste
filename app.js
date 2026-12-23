@@ -1,5 +1,6 @@
 /* Broasté closing app — v6 (login + cloud sync + offline) */
 {
+const VER=20; /* version.txt ke barabar rakho */
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROWS=[
@@ -800,12 +801,31 @@ setInterval(()=>{if(TAB==='home'&&!document.hidden)renderK()},60000);
 
 /* ---------- start ---------- */
 boot();
-/* naya version aaya ho to purana cache saaf karke khud reload */
-(async()=>{try{const v=(await (await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();
- if(v&&v!=='19'&&sessionStorage.getItem('brV')!==v){sessionStorage.setItem('brV',v);
-  if(window.caches)for(const k of await caches.keys())await caches.delete(k);
-  if(navigator.serviceWorker)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();
-  location.reload()}}catch(e){}})();
+/* ---------- update + hard refresh ---------- */
+const typing=()=>document.body.classList.contains('kb')||!$('sheet').hidden;
+async function wipeAndReload(){ /* sirf app ki files hatao: login aur likhi hui entries (localStorage) bilkul nahi */
+ try{if(window.caches)for(const k of await caches.keys())if(k.startsWith('br-'))await caches.delete(k)}catch(e){}
+ try{if(navigator.serviceWorker)for(const g of await navigator.serviceWorker.getRegistrations())await g.unregister()}catch(e){}
+ location.replace(location.pathname+'?r='+Date.now())}
+const liveVer=async()=>{const x=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!x.ok)throw 0;return (await x.text()).trim()};
+let refing=false;
+async function hardRefresh(){
+ if(refing)return;refing=true;$('refBtn').classList.add('spin');flash('App refresh ho rahi hai…');
+ try{await liveVer()}catch(e){refing=false;$('refBtn').classList.remove('spin');return flash('Internet nahi hai')}
+ try{if(T()&&Object.keys(OUT).length)await Promise.race([sync(false),new Promise(k=>setTimeout(k,6000))])}catch(e){}
+ try{sessionStorage.setItem('brRef','1')}catch(e){}
+ wipeAndReload()}
+let chkAt=0;
+async function checkUpdate(){
+ if(!navigator.onLine||document.hidden||refing||Date.now()-chkAt<20000)return;chkAt=Date.now();
+ try{const v=await liveVer();if(!/^\d+$/.test(v)||+v<=VER)return;
+  const last=JSON.parse(sessionStorage.getItem('brTry')||'null');if(last&&last.v===v&&Date.now()-last.t<120000)return;
+  if(typing()){chkAt=0;return} /* likhte waqt kabhi reload nahi */
+  sessionStorage.setItem('brTry',JSON.stringify({v,t:Date.now()}));wipeAndReload()}catch(e){}}
+checkUpdate();setInterval(checkUpdate,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});addEventListener('pageshow',checkUpdate);addEventListener('online',checkUpdate);
+$('refBtn').addEventListener('click',hardRefresh);$('verBtn').addEventListener('click',hardRefresh);$('verNo').textContent='Version '+VER;
+try{if(sessionStorage.getItem('brRef')){sessionStorage.removeItem('brRef');setTimeout(()=>flash('App taza hai ✓ Version '+VER),900)}}catch(e){}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!sessionStorage.getItem('brUpd6')){sessionStorage.setItem('brUpd6',1);location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{});}
 }

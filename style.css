@@ -415,3 +415,8 @@ html,body{overscroll-behavior-y:none}
 .shA,.shD{width:100%;border:0;background:var(--card);border-radius:12px;padding:12px 14px;margin-top:10px;min-height:50px}.shA{font-size:28px!important;font-weight:700;text-align:center}
 .shq{display:flex;gap:6px;overflow-x:auto;margin-top:8px;scrollbar-width:none}.shq button{flex:1 0 auto;background:var(--card);border-radius:18px;padding:8px 13px;font-size:15px;font-weight:600;min-height:40px}
 #shForm .btnP{margin-top:10px}#shList .lbl{display:flex;justify-content:space-between}#shList .lbl b{color:var(--neg);font-size:15px}
+
+/* ---- v20 refresh ---- */
+.ver{text-align:center;color:var(--mute);font-size:13px;margin:22px 0 0}.ver button{color:var(--acc);font-weight:600;font-size:14px;padding:12px 8px;text-decoration:underline}
+#refBtn.spin svg{animation:rsp .8s linear infinite}@keyframes rsp{to{transform:rotate(360deg)}}
+@media(max-width:400px){.top{gap:8px}.top .sync{padding:6px 8px}}
