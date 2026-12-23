@@ -1,6 +1,7 @@
 /* Broasté closing app — v6 (login + cloud sync + offline) */
 {
-const VER=22; /* version.txt ke barabar rakho */
+const VER=23;
+const STOCK=false; /* Stock wapas lana ho to true. Data server par mehfooz hai */ /* version.txt ke barabar rakho */
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROWS=[
@@ -216,7 +217,7 @@ const ICON={
 };
 let TAB='home';
 function buildTabs(){
- const t=[['home','Home'],['closing','Closing'],['stock','Stock'],['reports','Reports'],['summary','Summary'],['admin',isAdmin()?'Admin':'Account']];
+ const t=[['home','Home'],['closing','Closing'],...(STOCK?[['stock','Stock']]:[]),['reports','Reports'],['summary','Summary'],['admin',isAdmin()?'Admin':'Account']];
  $('tabs').innerHTML=t.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${k===TAB}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${l}</button>`).join('');
 }
 function fitBottom(){const tb=document.querySelector('.tabs'),br=document.querySelector('.bar');const h=(tb?tb.offsetHeight:0)+(TAB==='closing'&&br?br.offsetHeight:0);document.documentElement.style.setProperty('--bb',h+'px')}
@@ -673,12 +674,12 @@ let INV=load('b6_inv',[])||[],INVM=load('b6_invm',[])||[],CATF='',invBusy=false;
 const KIND={in:['Aaya','+','pos'],out:['Istemal','−','neg'],waste:['Wastage','−','neg'],count:['Ginti','=','']};
 const q3=x=>{x=+x||0;return Math.round(x*100)/100===Math.round(x)?n(x):(Math.round(x*100)/100).toLocaleString('en-PK')};
 const lowItems=()=>INV.filter(i=>i.active&&+i.min>0&&+i.stock<=+i.min);
-async function loadInv(){if(!T()||!navigator.onLine||invBusy)return;invBusy=true;
+async function loadInv(){if(!STOCK||!T()||!navigator.onLine||invBusy)return;invBusy=true;
  try{const [a,b]=await Promise.all([rpc('get_inventory',{p_token:T()}),rpc('inv_moves_list',{p_token:T(),p_from:addDays(today(),-1),p_limit:300})]);
   INV=a||[];INVM=b||[];store('b6_inv',INV);store('b6_invm',INVM);
   if(TAB==='stock')renderStock();if(TAB==='home')renderHomeLow()}catch(e){if(e!=='NET'&&e!=='LOGIN_REQUIRED')flash(errText(e))}
  invBusy=false}
-function renderHomeLow(){const el=$('homeLow');if(!el)return;if(SET().stockLock&&!isAdmin()){el.innerHTML='';return}const lo=lowItems();
+function renderHomeLow(){const el=$('homeLow');if(!el)return;if(!STOCK){el.innerHTML='';return}if(SET().stockLock&&!isAdmin()){el.innerHTML='';return}const lo=lowItems();
  const pc=INV.filter(i=>i.active&&(i.category==='Chicken pieces'||i.category==='Burgers'));
  const pcH=pc.length?`<p class="lbl">Bacha hua maal</p><div class="grp"><button class="row chev" data-tab="stock"><span class="t pcs">${pc.map(i=>`<span class="pcc${+i.min>0&&+i.stock<=+i.min?' lo':''}"><small data-nt>${esc(i.name)}</small><b>${q3(i.stock)}</b></span>`).join('')}</span></button></div>`:'';
  el.innerHTML=pcH+(lo.length?`<p class="lbl">Kam stock</p><div class="grp lowc"><button class="row chev" data-tab="stock"><span class="t">${lo.slice(0,6).map(i=>`<span class="lowtag" data-nt>${esc(i.name)} · ${q3(i.stock)} ${esc(i.unit)}</span>`).join('')}${lo.length>6?`<span class="lowtag">+${lo.length-6}</span>`:''}</span></button></div>`:'')}
@@ -796,7 +797,7 @@ function renderK(){
 function stockLine(){const pick=c=>INV.filter(i=>i.active&&i.category===c).map(i=>`${i.name} ${q3(i.stock)}`).join(' · ');
  return [pick('Chicken pieces'),pick('Burgers')].filter(Boolean).join('\n')}
 function kSheet(){
- const st=stockLine();
+ const st=STOCK?stockLine():"";
  sheet('Kitchen message',`<div class="grp" style="padding:10px"><textarea id="kTxt" rows="4" maxlength="600" placeholder="Jaise: Thigh sirf 5 bachi hain, Zing X ka order abhi mat lo" data-nt></textarea></div>
 <div class="kchips">${st?'<button data-kins="__stock">📦 Abhi ka stock daalo</button>':''}${['khatam hai, order mat lo','sirf thore bache hain','10 minute wait hai','naya maal tayyar hai','pehle purana maal nikalo'].map(x=>`<button data-kins="${esc(x)}">${esc(x)}</button>`).join('')}</div>
 <button class="btnP" id="kSend">Counter ko bhejo</button><p class="note" style="margin-top:8px">Message sab phones par upar patti mein aayega, awaaz ke saath. Counter wale "Theek hai ✓" dabayenge to aap ko pata chal jayega kis ne dekha.</p>`);
