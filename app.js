@@ -35,7 +35,17 @@ const wd=s=>pd(s).toLocaleDateString('en-GB',{weekday:'long'});
 const n=x=>Math.round(x||0).toLocaleString('en-PK');
 const num=s=>{s=String(s||'').replace(/,/g,'');let t=0;for(const m of s.matchAll(/([+-]?)(\d+(?:\.\d+)?)/g))t+=(m[1]==='-'?-1:1)*parseFloat(m[2]);return t};
 const blank=()=>{const o={};for(const r of ROWS)o[r.k]=[];return o};
-const clean=o=>{o=o||{};const x=blank();if(o.by)x.by=String(o.by).slice(0,40);for(const r of ROWS){const v=o[r.k];if(Array.isArray(v))x[r.k]=v.filter(i=>i&&+i.a).map(i=>({d:String(i.d||''),a:+i.a}));else if(v&&num(v))x[r.k]=[{d:'',a:num(v)}]}return x};
+const clean=o=>{o=o||{};const x=blank();if(o.by)x.by=String(o.by).slice(0,40);if(Array.isArray(o.xd)&&o.xd.length)x.xd=o.xd.slice(-300);for(const r of ROWS){const v=o[r.k];if(Array.isArray(v))x[r.k]=v.filter(i=>i&&+i.a).map(i=>{const e={d:String(i.d||''),a:+i.a};if(i.id)e.id=String(i.id);if(i.t)e.t=+i.t;if(i.w)e.w=String(i.w).slice(0,40);return e});else if(v&&num(v))x[r.k]=[{d:'',a:num(v)}]}return x};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const mk=(d,a,live)=>{const e={id:uid(),d,a};if(live){e.t=Date.now();e.w=SES.user.name||SES.user.username}return e};
+/* do phone ek sath likhein to dono ki entries rahen: id se milao, hatai hui (xd) wapas na aayen */
+function merge(srv,mine){
+ srv=clean(srv);mine=clean(mine);const xd=new Set([...(srv.xd||[]),...(mine.xd||[])]);
+ for(const r of ROWS){const have=new Set(mine[r.k].map(i=>i.id).filter(Boolean));
+  mine[r.k]=[...mine[r.k],...srv[r.k].filter(i=>i.id&&!have.has(i.id))].filter(i=>!i.id||!xd.has(i.id))}
+ if(xd.size)mine.xd=[...xd].slice(-300);if(!mine.by&&srv.by)mine.by=srv.by;return mine}
+/* report mein ek jaise kharche ek line mein (FoodGo ki 8 entries = 1 total) */
+function grp(it){const m=new Map();for(const i of it){const k=(i.d||'').trim().toLowerCase();const g=m.get(k);if(g){g.a+=i.a;g.c++}else m.set(k,{d:i.d,a:i.a,c:1})}return[...m.values()].map(g=>({d:(g.d||'—')+(g.c>1?` (${g.c})`:''),a:g.a}))}
 const isEmpty=d=>ROWS.every(r=>!(d[r.k]||[]).length);
 const sum=a=>(a||[]).reduce((t,i)=>t+(+i.a||0),0);
 function calc(D){const v={};for(const r of ROWS)v[r.k]=sum(D[r.k]);v.net=v.gross-v.fp-v.online-v.dc-v.exp+v.yest+v.other;return v}
@@ -49,7 +59,7 @@ function report(date,D){
   if(r.k==='yest')out.push('');
   out.push(`${r.t}: ${r.s==='m'?'('+n(v[r.k])+')':n(v[r.k])}`);
   const it=D[r.k]||[];
-  if(s.showDesc&&it.some(i=>i.d))for(const i of it)out.push(`   • ${i.d||'—'}: ${n(i.a)}`);
+  if(s.showDesc&&it.some(i=>i.d))for(const i of(r.k==='exp'?grp(it):it))out.push(`   • ${i.d||'—'}: ${n(i.a)}`);
  }
  out.push('','*Net Cash in Hand: Rs. '+n(v.net)+'*');
  if(D.by)out.push('Closed by: '+D.by);
@@ -59,7 +69,7 @@ function printSlip(date,D){
  const s=SET(),v=calc(D),row=(t,x,neg)=>`<tr><td>${esc(t)}</td><td>${neg?'('+n(x)+')':n(x)}</td></tr>`;
  let h=`<img src="logo.png" alt="" class="pl"><div class="pt">${esc(s.title)}</div>${s.branch?`<div class="pc">${esc(s.branch)}</div>`:''}<div class="pc">${fmtDate(date)} · ${wd(date)}</div><hr><table>`;
  for(const r of ROWS){if(r.k==='yest')h+='</table><hr><table>';h+=row(r.t,v[r.k],r.s==='m');
-  const it=D[r.k]||[];if(s.showDesc&&it.some(i=>i.d))for(const i of it)h+=`<tr class="sub"><td>&nbsp;&nbsp;${esc(i.d||'—')}</td><td>${n(i.a)}</td></tr>`}
+  const it=D[r.k]||[];if(s.showDesc&&it.some(i=>i.d))for(const i of(r.k==='exp'?grp(it):it))h+=`<tr class="sub"><td>&nbsp;&nbsp;${esc(i.d||'—')}</td><td>${n(i.a)}</td></tr>`}
  h+=`</table><hr><table class="net"><tr><td>NET CASH IN HAND</td><td>Rs. ${n(v.net)}</td></tr></table><hr>`;
  if(D.by)h+=`<div class="pc">Closed by: <b>${esc(D.by)}</b></div>`;
  h+=`<div class="pc sm">Printed ${new Date().toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div><div class="pc sm">Signature: ____________</div>`;
@@ -106,9 +116,12 @@ async function sync(full){
  syncing=true;showSync();
  try{
   for(const d of Object.keys(OUT)){
-   try{const r=await rpc('save_closing',{p_token:T(),p_day:d,p_data:OUT[d]});
-    C.closings[d]=Object.assign(C.closings[d]||{},{data:OUT[d],updated_at:r.updated_at,updated_by:SES.user.name||SES.user.username});
-    delete OUT[d];
+   try{const was=OUT[d],cur=(await rpc('get_closings',{p_token:T(),p_from:d,p_to:d})||[])[0];
+    const snap=cur?merge(cur.data,was):was;
+    const r=await rpc('save_closing',{p_token:T(),p_day:d,p_data:snap});
+    const busy=OUT[d]!==was;if(busy)OUT[d]=merge(snap,OUT[d]);else delete OUT[d];
+    C.closings[d]=Object.assign(C.closings[d]||{},{data:busy?OUT[d]:snap,updated_at:r.updated_at,updated_by:SES.user.name||SES.user.username});
+    if(cur&&CUR===d&&TAB==='closing')renderClosing();
    }catch(e){if(e==='NET')throw e;if(e==='LOGIN_REQUIRED')throw e;flash(fmtDate(d)+': '+errText(e));delete OUT[d]}
   }
   saveOut();
@@ -124,7 +137,8 @@ async function sync(full){
   if(e!=='NET'){syncState='err';setSync('err','Sync error')}
  }
  syncing=false;showSync();
- if(full!==false)renderAll();
+ if(full!==false)renderAll();shRender();
+ if(syncState==='ok'&&navigator.onLine&&Object.keys(OUT).length){clearTimeout(tmr);tmr=setTimeout(()=>sync(false),900)}
 }
 let tmr;
 function queueSave(d,data){
@@ -244,7 +258,7 @@ function renderHome(){
  const days=[];for(let i=6;i>=0;i--)days.push(addDays(td,-i));
  const vals=days.map(d=>dataOf(d)?net(d):0),mx=Math.max(...vals.map(Math.abs),1);
  $('homeBars').innerHTML=days.map((d,i)=>`<div class="br"><span>${pd(d).toLocaleDateString('en-GB',{weekday:'short'})} ${pd(d).getDate()}</span><span class="tr"><i style="width:${vals[i]?Math.max(2,Math.abs(vals[i])/mx*100):0}%${vals[i]<0?';background:var(--neg)':''}"></i></span><b>${vals[i]?n(vals[i]):'—'}</b></div>`).join('');
- renderHomeLow();renderK();loadInv();loadK();
+ renderHomeSh();renderHomeLow();renderK();loadInv();loadK();
  const last=ds.slice(0,5);
  $('homeList').innerHTML=last.length?last.map(rowHtml).join(''):'<div class="empty">Abhi koi closing nahi.</div>';
 }
@@ -273,7 +287,7 @@ function renderClosing(){
  for(const r of ROWS){
   $('v_'+r.k).textContent=r.s==='m'?'('+n(v[r.k])+')':n(v[r.k]);
   const pc=PREVD===CUR?(PREV[r.k]??S[r.k].length):S[r.k].length;PREV[r.k]=S[r.k].length;
-  $('l_'+r.k).innerHTML=S[r.k].map((i,ix)=>`<div class="it${ix>=pc?' new':''}"><span class="d" data-nt>${esc(i.d||'—')}</span><span class="a">${n(i.a)}</span><button class="x" data-k="${r.k}" data-i="${ix}" aria-label="Hatao">×</button></div>`).join('');
+  $('l_'+r.k).innerHTML=S[r.k].map((i,ix)=>`<div class="it${ix>=pc?' new':''}"><span class="d" data-nt>${esc(i.d||'—')}${i.t?`<small>${hm(i.t)} · ${esc(i.w||'')}</small>`:''}</span><span class="a">${n(i.a)}</span><button class="x" data-k="${r.k}" data-i="${ix}" aria-label="Hatao">×</button></div>`).join('');
  }
  countTo($('net'),v.net,'Rs. ');$('net').className=v.net<0?'neg':'';
  $('wa').href=waLink(CUR,S);
@@ -285,7 +299,7 @@ document.addEventListener('submit',e=>{
  const f=e.target.closest('.add');if(!f)return;e.preventDefault();
  const k=f.dataset.k,a=num($('a_'+k).value);
  if(!a){$('a_'+k).focus();return}
- S[k].push({d:$('d_'+k).value.trim(),a});$('a_'+k).value='';$('d_'+k).value='';change();$('d_'+k).focus();
+ S[k].push(mk($('d_'+k).value.trim(),a,k==='exp'));$('a_'+k).value='';$('d_'+k).value='';change();$('d_'+k).focus();
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('ad')){e.preventDefault();e.target.nextElementSibling.focus()}});
 $('date').addEventListener('change',e=>{if(e.target.value){CUR=e.target.value;renderClosing()}});
@@ -295,6 +309,43 @@ $('wa').addEventListener('click',e=>{if(needBy())e.preventDefault()});
 $('prt').addEventListener('click',()=>{if(!needBy())printSlip(CUR,S)});
 let byT;$('closedBy').addEventListener('input',e=>{if(lockedNow())return;S.by=e.target.value.trim();clearTimeout(byT);byT=setTimeout(()=>{queueSave(CUR,S);$('wa').href=waLink(CUR,S)},500)});
 $('cbMe').addEventListener('click',()=>{if(lockedNow())return;S.by=SES.user.name||SES.user.username;queueSave(CUR,S);renderClosing()});
+
+/* ---------- DRAWER SE CASH (live) ---------- */
+const hm=t=>new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+const SHC=['FoodGo extra DC','Staff khana','Saman','Rider','Chai','Customer short','Advance'],SHQ=[50,100,150,200,300,500,1000];
+let shCat='',shDay='';
+const shCats=()=>[...new Set([...SHC,...(SET().presets.exp||[]).filter(x=>!DEFSET.presets.exp.includes(x))])];
+const shItems=d=>clean(dataOf(d)).exp;
+const shLocked=d=>!isAdmin()&&C.closings[d]&&C.closings[d].locked;
+const shRow=(i,x)=>`<div class="it sh"><span class="d" data-nt>${esc(i.d||'—')}${i.t?`<small>${hm(i.t)} · ${esc(i.w||'')}</small>`:''}</span><span class="a">${n(i.a)}</span>${x&&i.id&&!shLocked(shDay)?`<button class="x" data-shx="${esc(i.id)}" aria-label="Hatao">×</button>`:''}</div>`;
+function renderHomeSh(){const el=$('homeSh');if(!el)return;const a=shItems(today()),l=a.slice(-3).reverse();
+ el.innerHTML=`<div class="grp shc"><button class="shb" data-shopen="1"><span class="sg">−</span><span class="t"><b>Drawer se cash nikla?</b><small>Dabao aur foran likh do</small></span><span class="v">${n(sum(a))}</span></button>${l.map(i=>shRow(i)).join('')}</div>`}
+function shSheet(){shDay=today();shCat='';
+ sheet('Cash nikla',`<form id="shForm" autocomplete="off">
+<div class="shg">${shCats().map(c=>`<button type="button" data-shc="${esc(c)}" aria-pressed="false" data-nt>${esc(c)}</button>`).join('')}</div>
+<input id="shAmt" class="shA" inputmode="numeric" placeholder="Kitne paise" aria-label="Kitne paise" enterkeyhint="next">
+<div class="shq">${SHQ.map(q=>`<button type="button" data-shq="${q}" data-nt>${n(q)}</button>`).join('')}</div>
+<input id="shDesc" class="shD" placeholder="Kis ko / kis liye (jaise Wasey dinner)" aria-label="Kis ko / kis liye (jaise Wasey dinner)" maxlength="60" enterkeyhint="done">
+<button class="btnP" type="submit">Likh do</button></form><div id="shList"></div>`);
+ shRender();sync()}
+function shRender(){if(TAB==='home')renderHomeSh();const el=$('shList');if(!el||$('sheet').hidden)return;const a=shItems(shDay);
+ el.innerHTML=`<p class="lbl"><span>Aaj drawer se nikla</span> <b data-nt>Rs. ${n(sum(a))}</b></p><div class="grp">${a.length?a.slice().reverse().map(i=>shRow(i,true)).join(''):'<div class="empty">Abhi kuch nahi likha.</div>'}</div><p class="note">Yeh sab closing ke Daily Expense mein khud aa jata hai. Raat ko dobara mat likhein.</p>`}
+function shSave(D){queueSave(shDay,D);if(CUR===shDay){S=D;if(TAB==='closing')renderClosing()}shRender()}
+document.addEventListener('submit',e=>{if(e.target.id!=='shForm')return;e.preventDefault();
+ if(shLocked(shDay))return flash(ERR.LOCKED);
+ const a=num($('shAmt').value),t=$('shDesc').value.trim();
+ if(!(a>0)){$('shAmt').focus();return flash('Amount likhein')}
+ if(!shCat&&!t){$('shDesc').focus();return flash('Kis liye? Button dabayein ya likhein')}
+ const D=clean(dataOf(shDay));D.exp.push(mk(shCat?(t?shCat+' - '+t:shCat):t,a,true));shSave(D);
+ $('shAmt').value='';$('shDesc').value='';shPick('');if(document.activeElement)document.activeElement.blur();flash('Likh diya ✓ Rs. '+n(a))});
+function shPick(c){shCat=c;document.querySelectorAll('[data-shc]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.shc===c))}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
+ if(D.shopen)return shSheet();
+ if(D.shc!==undefined){shPick(shCat===D.shc?'':D.shc);if(shCat&&!$('shAmt').value)$('shAmt').focus();return}
+ if(D.shq){$('shAmt').value=D.shq;return}
+ if(D.shx){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Pakka?';b.classList.add('arm');return}
+  if(shLocked(shDay))return flash(ERR.LOCKED);
+  const o=clean(dataOf(shDay));o.exp=o.exp.filter(i=>i.id!==D.shx);o.xd=[...(o.xd||[]),D.shx];shSave(o);flash('Hat gayi')}});
 
 /* ---------- REPORTS ---------- */
 const MN=d=>pd(d).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
@@ -447,7 +498,7 @@ document.addEventListener('click',async e=>{
  if(D.tab)return showTab(D.tab);
  if(D.seg){ASEG=D.seg;return renderAdmin()}
  if(D.chip){$('d_'+D.chip).value=b.textContent;$('a_'+D.chip).focus();return}
- if(b.classList.contains('x')&&D.k){S[D.k].splice(+D.i,1);return change()}
+ if(b.classList.contains('x')&&D.k){const g=S[D.k].splice(+D.i,1)[0];if(g&&g.id)S.xd=[...(S.xd||[]),g.id];return change()}
  if(D.open)return openReport(D.open);
  if(D.go){closeSheet();CUR=D.go;return showTab('closing')}
  if(D.rc)return copy(report(D.rc,clean(dataOf(D.rc))));
@@ -597,7 +648,7 @@ function ocrAdd(){
  if(CUR&&lockedNow())return flash(ERR.LOCKED);
  let c=0;S=clean(dataOf(CUR));
  document.querySelectorAll('[data-oi]').forEach(sel=>{const i=sel.dataset.oi,k=sel.value,a=num(document.querySelector(`[data-oa="${i}"]`).value),d=document.querySelector(`[data-od="${i}"]`).value.trim();
-  if(k&&a){S[k].push({d,a});c++}});
+  if(k&&a){S[k].push(mk(d,a));c++}});
  if(!c)return flash('Koi line nahi chuni');
  queueSave(CUR,S);closeSheet();renderClosing();flash(c+' entries add ho gayin ✓');
 }
@@ -670,7 +721,7 @@ async function saveMove(id,btn){
  if(!navigator.onLine)return flash('Internet nahi hai');
  btn.disabled=true;
  try{await rpc('add_inv_move',{p_token:T(),p_item:id,p_day:today(),p_kind:MVK,p_qty:qty,p_cost:cost,p_note:note});
-  if(MVK==='in'&&cost>0&&$('mvExp').checked){const td=today(),D=clean(dataOf(td));if(!(C.closings[td]&&C.closings[td].locked&&!isAdmin())){D.exp.push({d:i.name+' (stock)',a:cost});queueSave(td,D);if(CUR===td)S=D}}
+  if(MVK==='in'&&cost>0&&$('mvExp').checked){const td=today(),D=clean(dataOf(td));if(!(C.closings[td]&&C.closings[td].locked&&!isAdmin())){D.exp.push(mk(i.name+' (stock)',cost,true));queueSave(td,D);if(CUR===td)S=D}}
   closeSheet();flash('Save ho gaya ✓');await loadInv();
  }catch(e){flash(errText(e))}btn.disabled=false}
 function itemEditSheet(id){const i=id==='new'?{name:'',unit:'pcs',category:'',min:0,active:true}:INV.find(x=>x.id===+id);if(!i)return;
@@ -751,7 +802,7 @@ setInterval(()=>{if(TAB==='home'&&!document.hidden)renderK()},60000);
 boot();
 /* naya version aaya ho to purana cache saaf karke khud reload */
 (async()=>{try{const v=(await (await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();
- if(v&&v!=='18'&&sessionStorage.getItem('brV')!==v){sessionStorage.setItem('brV',v);
+ if(v&&v!=='19'&&sessionStorage.getItem('brV')!==v){sessionStorage.setItem('brV',v);
   if(window.caches)for(const k of await caches.keys())await caches.delete(k);
   if(navigator.serviceWorker)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();
   location.reload()}}catch(e){}})();

@@ -405,3 +405,13 @@ html,body{overscroll-behavior-y:none}
 .kchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .kchips button{background:var(--card);border-radius:16px;padding:7px 12px;font-size:13px;font-weight:600;box-shadow:var(--lift)}
 @media (prefers-reduced-motion:reduce){.kban{animation:none}}
+
+/* ---- v19 drawer se cash ---- */
+.shc{margin-top:14px}.shb{display:flex;align-items:center;gap:12px;width:100%;padding:16px 14px;text-align:left;min-height:64px}
+.shb .sg{background:var(--neg);width:38px;height:38px;border-radius:11px;font-size:24px}.shb .t{flex:1}.shb b{display:block;font-size:17px}.shb small{color:var(--mute);font-size:13px}.shb .v{font-weight:700;color:var(--neg);font-size:19px}
+.it .d small{display:block;font-size:12px;opacity:.85}.it.sh{padding:6px 14px}.it.sh .d{color:var(--ink);white-space:normal;overflow-wrap:anywhere}.it.sh .d small{color:var(--mute)}.it.sh .x.arm{width:auto;font-size:14px;font-weight:700;color:var(--neg)}
+.shg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.shg button{background:var(--card);border-radius:12px;min-height:48px;padding:6px 10px;font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.shg button[aria-pressed=true]{background:var(--acc);color:var(--on)}
+.shA,.shD{width:100%;border:0;background:var(--card);border-radius:12px;padding:12px 14px;margin-top:10px;min-height:50px}.shA{font-size:28px!important;font-weight:700;text-align:center}
+.shq{display:flex;gap:6px;overflow-x:auto;margin-top:8px;scrollbar-width:none}.shq button{flex:1 0 auto;background:var(--card);border-radius:18px;padding:8px 13px;font-size:15px;font-weight:600;min-height:40px}
+#shForm .btnP{margin-top:10px}#shList .lbl{display:flex;justify-content:space-between}#shList .lbl b{color:var(--neg);font-size:15px}
