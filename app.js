@@ -1,6 +1,6 @@
 /* Broasté closing app — v6 (login + cloud sync + offline) */
 {
-const VER=20; /* version.txt ke barabar rakho */
+const VER=21; /* version.txt ke barabar rakho */
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROWS=[
@@ -46,7 +46,14 @@ function merge(srv,mine){
   mine[r.k]=[...mine[r.k],...srv[r.k].filter(i=>i.id&&!have.has(i.id))].filter(i=>!i.id||!xd.has(i.id))}
  if(xd.size)mine.xd=[...xd].slice(-300);if(!mine.by&&srv.by)mine.by=srv.by;return mine}
 /* report mein ek jaise kharche ek line mein (FoodGo ki 8 entries = 1 total) */
-function grp(it){const m=new Map();for(const i of it){const k=(i.d||'').trim().toLowerCase();const g=m.get(k);if(g){g.a+=i.a;g.c++}else m.set(k,{d:i.d,a:i.a,c:1})}return[...m.values()].map(g=>({d:(g.d||'—')+(g.c>1?` (${g.c})`:''),a:g.a}))}
+const FGN='FoodGo extra DC',isFg=d=>/^\s*food\s*go/i.test(d||'');
+function grp(it){const m=new Map();for(const i of it){const f=isFg(i.d),k=f?'foodgo':(i.d||'').trim().toLowerCase();const g=m.get(k);if(g){g.a+=i.a;g.c++}else m.set(k,{d:f?FGN:i.d,a:i.a,c:1})}return[...m.values()].map(g=>({d:(g.d||'—')+(g.c>1?` (${g.c})`:''),a:g.a}))}
+/* list mein FoodGo ki sab entries ek line: dabao to alag alag khulti hain */
+let fgOpen=false;
+function fgList(items,row){const f=items.filter(x=>isFg(x.i.d));if(f.length<2)return items.map(row).join('');let done=false;
+ return items.map(x=>{if(!isFg(x.i.d))return row(x);if(done)return'';done=true;
+  return `<details class="fg"${fgOpen?' open':''}><summary><span class="d"><b data-nt>${FGN}</b><small>${f.length} dafa · dabao to alag alag dekho</small></span><span class="a">${n(sum(f.map(y=>y.i)))}</span></summary>${f.map(row).join('')}</details>`}).join('')}
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('fg'))fgOpen=e.target.open},true);
 const isEmpty=d=>ROWS.every(r=>!(d[r.k]||[]).length);
 const sum=a=>(a||[]).reduce((t,i)=>t+(+i.a||0),0);
 function calc(D){const v={};for(const r of ROWS)v[r.k]=sum(D[r.k]);v.net=v.gross-v.fp-v.online-v.dc-v.exp+v.yest+v.other;return v}
@@ -288,8 +295,9 @@ function renderClosing(){
  for(const r of ROWS){
   $('v_'+r.k).textContent=r.s==='m'?'('+n(v[r.k])+')':n(v[r.k]);
   const pc=PREVD===CUR?(PREV[r.k]??S[r.k].length):S[r.k].length;PREV[r.k]=S[r.k].length;
-  $('l_'+r.k).innerHTML=S[r.k].map((i,ix)=>`<div class="it${ix>=pc?' new':''}"><span class="d" data-nt>${esc(i.d||'—')}${i.t?`<small>${hm(i.t)} · ${esc(i.w||'')}</small>`:''}</span><span class="a">${n(i.a)}</span><button class="x" data-k="${r.k}" data-i="${ix}" aria-label="Hatao">×</button></div>`).join('');
+  const rw=({i,ix})=>`<div class="it${ix>=pc?' new':''}"><span class="d" data-nt>${esc(i.d||'—')}${i.t?`<small>${hm(i.t)} · ${esc(i.w||'')}</small>`:''}</span><span class="a">${n(i.a)}</span><button class="x" data-k="${r.k}" data-i="${ix}" aria-label="Hatao">×</button></div>`,al=S[r.k].map((i,ix)=>({i,ix}));$('l_'+r.k).innerHTML=r.k==='exp'?fgList(al,rw):al.map(rw).join('');
  }
+ $('closeSh').hidden=CUR!==today();if(CUR===today())drawSh($('closeSh'),false);
  countTo($('net'),v.net,'Rs. ');$('net').className=v.net<0?'neg':'';
  $('wa').href=waLink(CUR,S);
  const cb=$('closedBy');if(document.activeElement!==cb)cb.value=S.by||'';cb.disabled=!!lk;
@@ -319,7 +327,8 @@ const shCats=()=>[...new Set([...SHC,...(SET().presets.exp||[]).filter(x=>!DEFSE
 const shItems=d=>clean(dataOf(d)).exp;
 const shLocked=d=>!isAdmin()&&C.closings[d]&&C.closings[d].locked;
 const shRow=(i,x)=>`<div class="it sh"><span class="d" data-nt>${esc(i.d||'—')}${i.t?`<small>${hm(i.t)} · ${esc(i.w||'')}</small>`:''}</span><span class="a">${n(i.a)}</span>${x&&i.id&&!shLocked(shDay)?`<button class="x" data-shx="${esc(i.id)}" aria-label="Hatao">×</button>`:''}</div>`;
-function renderHomeSh(){const el=$('homeSh');if(!el)return;const a=shItems(today()),l=a.slice(-3).reverse();
+function renderHomeSh(){for(const id of['homeSh','closeSh'])drawSh($(id),id==='homeSh')}
+function drawSh(el,rows){if(!el)return;const a=shItems(today()),l=rows?a.slice(-3).reverse():[];
  el.innerHTML=`<div class="grp shc"><button class="shb" data-shopen="1"><span class="sg">−</span><span class="t"><b>Drawer se cash nikla?</b><small>Dabao aur foran likh do</small></span><span class="v">${n(sum(a))}</span></button>${l.map(i=>shRow(i)).join('')}</div>`}
 function shSheet(){shDay=today();shCat='';
  sheet('Cash nikla',`<form id="shForm" autocomplete="off">
@@ -329,8 +338,8 @@ function shSheet(){shDay=today();shCat='';
 <input id="shDesc" class="shD" placeholder="Kis ko / kis liye (jaise Wasey dinner)" aria-label="Kis ko / kis liye (jaise Wasey dinner)" maxlength="60" enterkeyhint="done">
 <button class="btnP" type="submit">Likh do</button></form><div id="shList"></div>`);
  shRender();sync()}
-function shRender(){if(TAB==='home')renderHomeSh();const el=$('shList');if(!el||$('sheet').hidden)return;const a=shItems(shDay);
- el.innerHTML=`<p class="lbl"><span>Aaj drawer se nikla</span> <b data-nt>Rs. ${n(sum(a))}</b></p><div class="grp">${a.length?a.slice().reverse().map(i=>shRow(i,true)).join(''):'<div class="empty">Abhi kuch nahi likha.</div>'}</div><p class="note">Yeh sab closing ke Daily Expense mein khud aa jata hai. Raat ko dobara mat likhein.</p>`}
+function shRender(){if(TAB==='home'||TAB==='closing')renderHomeSh();const el=$('shList');if(!el||$('sheet').hidden)return;const a=shItems(shDay);
+ el.innerHTML=`<p class="lbl"><span>Aaj drawer se nikla</span> <b data-nt>Rs. ${n(sum(a))}</b></p><div class="grp">${a.length?fgList(a.slice().reverse().map(i=>({i})),x=>shRow(x.i,true)):'<div class="empty">Abhi kuch nahi likha.</div>'}</div><p class="note">Yeh sab closing ke Daily Expense mein khud aa jata hai. Raat ko dobara mat likhein.</p>`}
 function shSave(D){queueSave(shDay,D);if(CUR===shDay){S=D;if(TAB==='closing')renderClosing()}shRender()}
 document.addEventListener('submit',e=>{if(e.target.id!=='shForm')return;e.preventDefault();
  if(shLocked(shDay))return flash(ERR.LOCKED);
