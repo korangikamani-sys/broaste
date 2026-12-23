@@ -426,3 +426,11 @@ html,body{overscroll-behavior-y:none}
 .fg summary .d{flex:1}.fg summary b{display:block;font-size:15px}.fg summary small{color:var(--mute);font-size:12px}.fg summary .a{font-weight:700}.fg summary::after{content:"›";color:var(--mute);font-size:20px;transform:rotate(90deg);width:20px;text-align:center}.fg[open] summary::after{transform:rotate(-90deg)}
 .exp .fg summary,#l_exp .fg summary{padding-left:50px}.fg .it{background:var(--fill)}
 #closeSh .shc{margin-top:0}
+
+/* ---- v22 scroll lock ---- */
+body.noscroll{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+.sheet{overscroll-behavior:none;touch-action:none}
+.sheet .pn{overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+@supports(height:1dvh){.sheet .pn{max-height:92dvh}}
+.shq,.seg{overscroll-behavior-x:contain}.sheet .shq,.sheet .seg{touch-action:pan-x pan-y}
+.bt{grid-template-columns:minmax(0,1.75fr) minmax(0,.8fr) minmax(0,1fr)}.bt .wa{white-space:nowrap;font-size:14px;padding:0 4px}.bt .cp{font-size:14.5px;white-space:nowrap}

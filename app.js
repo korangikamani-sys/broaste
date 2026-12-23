@@ -1,6 +1,6 @@
 /* Broasté closing app — v6 (login + cloud sync + offline) */
 {
-const VER=21; /* version.txt ke barabar rakho */
+const VER=22; /* version.txt ke barabar rakho */
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROWS=[
@@ -229,7 +229,7 @@ function showTab(t){
  TAB=t;
  for(const x of['home','closing','stock','reports','summary','admin'])$('tab-'+x).hidden=x!==t;
  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
- renderTab();scrollTo(0,0);requestAnimationFrame(fitBottom);
+ renderTab();unlockPage(0);scrollTo(0,0);requestAnimationFrame(fitBottom);
 }
 function renderTab(){({home:renderHome,closing:renderClosing,stock:()=>{renderStock();loadInv()},reports:renderReports,summary:renderSummary,admin:()=>renderAdmin(true)})[TAB]()}
 function renderAll(){buildTabs();renderChips();renderTab()}
@@ -371,9 +371,14 @@ function renderReports(){
  $('repList').innerHTML=h+'</div>';
 }
 $('q').addEventListener('input',renderReports);
-function sheet(t,html){const sh=$('sheet');sh.classList.remove('closing');$('shT').textContent=t;$('shBody').innerHTML=html;sh.hidden=false}
-const closeSheet=()=>{const sh=$('sheet');if(sh.hidden)return;sh.classList.add('closing');setTimeout(()=>{sh.hidden=true;sh.classList.remove('closing')},230)};
+/* section khula ho to peeche ka page bilkul na hile (iPhone par bhi) */
+let lockY=null,shT;
+function lockPage(){if(lockY!==null)return;lockY=scrollY;const b=document.body;b.classList.add('noscroll');b.style.top=-lockY+'px'}
+function unlockPage(y){if(lockY===null)return;const to=y??lockY;lockY=null;const b=document.body;b.classList.remove('noscroll');b.style.top='';scrollTo({top:to,behavior:'instant'})}
+function sheet(t,html){clearTimeout(shT);const sh=$('sheet');lockPage();sh.classList.remove('closing');$('sheet').querySelector('.pn').scrollTop=0;$('shT').textContent=t;$('shBody').innerHTML=html;sh.hidden=false}
+const closeSheet=()=>{const sh=$('sheet');if(sh.hidden)return;sh.classList.add('closing');unlockPage();if(sh.contains(document.activeElement))document.activeElement.blur();clearTimeout(shT);shT=setTimeout(()=>{sh.hidden=true;sh.classList.remove('closing')},230)};
 $('shClose').addEventListener('click',closeSheet);
+$('sheet').addEventListener('touchmove',e=>{const p=e.target.closest&&e.target.closest('.pn');if(e.target.closest&&e.target.closest('.shq'))return;if(!p||p.scrollHeight<=p.clientHeight+1)e.preventDefault()},{passive:false});
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 function openReport(d){
  const D=clean(dataOf(d)),c=C.closings[d]||{};
