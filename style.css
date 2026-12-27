@@ -422,9 +422,6 @@ html,body{overscroll-behavior-y:none}
 @media(max-width:400px){.top{gap:8px}.top .sync{padding:6px 8px}}
 
 /* ---- v21 FoodGo total ---- */
-.fg summary{display:flex;align-items:center;gap:8px;min-height:52px;padding:6px 14px;border-top:.5px solid var(--sep);cursor:pointer;list-style:none}.fg summary::-webkit-details-marker{display:none}
-.fg summary .d{flex:1}.fg summary b{display:block;font-size:15px}.fg summary small{color:var(--mute);font-size:12px}.fg summary .a{font-weight:700}.fg summary::after{content:"›";color:var(--mute);font-size:20px;transform:rotate(90deg);width:20px;text-align:center}.fg[open] summary::after{transform:rotate(-90deg)}
-.exp .fg summary,#l_exp .fg summary{padding-left:50px}.fg .it{background:var(--fill)}
 #closeSh .shc{margin-top:0}
 
 /* ---- v22 scroll lock ---- */

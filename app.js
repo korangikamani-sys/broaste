@@ -1,6 +1,6 @@
 /* Broasté closing app — v6 (login + cloud sync + offline) */
 {
-const VER=23;
+const VER=24;
 const STOCK=false; /* Stock wapas lana ho to true. Data server par mehfooz hai */ /* version.txt ke barabar rakho */
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -46,15 +46,9 @@ function merge(srv,mine){
  for(const r of ROWS){const have=new Set(mine[r.k].map(i=>i.id).filter(Boolean));
   mine[r.k]=[...mine[r.k],...srv[r.k].filter(i=>i.id&&!have.has(i.id))].filter(i=>!i.id||!xd.has(i.id))}
  if(xd.size)mine.xd=[...xd].slice(-300);if(!mine.by&&srv.by)mine.by=srv.by;return mine}
-/* report mein ek jaise kharche ek line mein (FoodGo ki 8 entries = 1 total) */
-const FGN='FoodGo extra DC',isFg=d=>/^\s*food\s*go/i.test(d||'');
-function grp(it){const m=new Map();for(const i of it){const f=isFg(i.d),k=f?'foodgo':(i.d||'').trim().toLowerCase();const g=m.get(k);if(g){g.a+=i.a;g.c++}else m.set(k,{d:f?FGN:i.d,a:i.a,c:1})}return[...m.values()].map(g=>({d:(g.d||'—')+(g.c>1?` (${g.c})`:''),a:g.a}))}
-/* list mein FoodGo ki sab entries ek line: dabao to alag alag khulti hain */
-let fgOpen=false;
-function fgList(items,row){const f=items.filter(x=>isFg(x.i.d));if(f.length<2)return items.map(row).join('');let done=false;
- return items.map(x=>{if(!isFg(x.i.d))return row(x);if(done)return'';done=true;
-  return `<details class="fg"${fgOpen?' open':''}><summary><span class="d"><b data-nt>${FGN}</b><small>${f.length} dafa · dabao to alag alag dekho</small></span><span class="a">${n(sum(f.map(y=>y.i)))}</span></summary>${f.map(row).join('')}</details>`}).join('')}
-document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('fg'))fgOpen=e.target.open},true);
+/* report mein ek jaise kharche ek line mein; FoodGo ki har entry hamesha alag rehti hai */
+const isFg=d=>/^\s*food\s*go/i.test(d||'');
+function grp(it){const m=new Map();it.forEach((i,x)=>{const k=isFg(i.d)?'#'+x:(i.d||'').trim().toLowerCase();const g=m.get(k);if(g){g.a+=i.a;g.c++}else m.set(k,{d:i.d,a:i.a,c:1})});return[...m.values()].map(g=>({d:(g.d||'—')+(g.c>1?` (${g.c})`:''),a:g.a}))}
 const isEmpty=d=>ROWS.every(r=>!(d[r.k]||[]).length);
 const sum=a=>(a||[]).reduce((t,i)=>t+(+i.a||0),0);
 function calc(D){const v={};for(const r of ROWS)v[r.k]=sum(D[r.k]);v.net=v.gross-v.fp-v.online-v.dc-v.exp+v.yest+v.other;return v}
@@ -296,7 +290,7 @@ function renderClosing(){
  for(const r of ROWS){
   $('v_'+r.k).textContent=r.s==='m'?'('+n(v[r.k])+')':n(v[r.k]);
   const pc=PREVD===CUR?(PREV[r.k]??S[r.k].length):S[r.k].length;PREV[r.k]=S[r.k].length;
-  const rw=({i,ix})=>`<div class="it${ix>=pc?' new':''}"><span class="d" data-nt>${esc(i.d||'—')}${i.t?`<small>${hm(i.t)} · ${esc(i.w||'')}</small>`:''}</span><span class="a">${n(i.a)}</span><button class="x" data-k="${r.k}" data-i="${ix}" aria-label="Hatao">×</button></div>`,al=S[r.k].map((i,ix)=>({i,ix}));$('l_'+r.k).innerHTML=r.k==='exp'?fgList(al,rw):al.map(rw).join('');
+  const rw=({i,ix})=>`<div class="it${ix>=pc?' new':''}"><span class="d" data-nt>${esc(i.d||'—')}${i.t?`<small>${hm(i.t)} · ${esc(i.w||'')}</small>`:''}</span><span class="a">${n(i.a)}</span><button class="x" data-k="${r.k}" data-i="${ix}" aria-label="Hatao">×</button></div>`,al=S[r.k].map((i,ix)=>({i,ix}));$('l_'+r.k).innerHTML=al.map(rw).join('');
  }
  $('closeSh').hidden=CUR!==today();if(CUR===today())drawSh($('closeSh'),false);
  countTo($('net'),v.net,'Rs. ');$('net').className=v.net<0?'neg':'';
@@ -340,7 +334,7 @@ function shSheet(){shDay=today();shCat='';
 <button class="btnP" type="submit">Likh do</button></form><div id="shList"></div>`);
  shRender();sync()}
 function shRender(){if(TAB==='home'||TAB==='closing')renderHomeSh();const el=$('shList');if(!el||$('sheet').hidden)return;const a=shItems(shDay);
- el.innerHTML=`<p class="lbl"><span>Aaj drawer se nikla</span> <b data-nt>Rs. ${n(sum(a))}</b></p><div class="grp">${a.length?fgList(a.slice().reverse().map(i=>({i})),x=>shRow(x.i,true)):'<div class="empty">Abhi kuch nahi likha.</div>'}</div><p class="note">Yeh sab closing ke Daily Expense mein khud aa jata hai. Raat ko dobara mat likhein.</p>`}
+ el.innerHTML=`<p class="lbl"><span>Aaj drawer se nikla</span> <b data-nt>Rs. ${n(sum(a))}</b></p><div class="grp">${a.length?a.slice().reverse().map(i=>shRow(i,true)).join(''):'<div class="empty">Abhi kuch nahi likha.</div>'}</div><p class="note">Yeh sab closing ke Daily Expense mein khud aa jata hai. Raat ko dobara mat likhein.</p>`}
 function shSave(D){queueSave(shDay,D);if(CUR===shDay){S=D;if(TAB==='closing')renderClosing()}shRender()}
 document.addEventListener('submit',e=>{if(e.target.id!=='shForm')return;e.preventDefault();
  if(shLocked(shDay))return flash(ERR.LOCKED);
