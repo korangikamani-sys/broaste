@@ -431,3 +431,34 @@ body.noscroll{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 @supports(height:1dvh){.sheet .pn{max-height:92dvh}}
 .shq,.seg{overscroll-behavior-x:contain}.sheet .shq,.sheet .seg{touch-action:pan-x pan-y}
 .bt{grid-template-columns:minmax(0,1.75fr) minmax(0,.8fr) minmax(0,1fr)}.bt .wa{white-space:nowrap;font-size:14px;padding:0 4px}.bt .cp{font-size:14.5px;white-space:nowrap}
+
+/* ---- v25 UI refresh: brand fonts, saaf text, bade button ---- */
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Anton;src:url(anton.woff2) format("woff2");font-weight:400;font-display:swap}
+:root{--mute:light-dark(#5d5d66,#a3a3ad);--amber:#f2a516;--amberT:light-dark(#8a5a00,#f7b53c);--bg:light-dark(#f4f2ee,#0b0a09);--card:light-dark(#fff,#1b1a18);--fill:light-dark(#f1eee8,#2a2826);--sep:light-dark(#e6e2da,#383531)}
+body{font-family:Archivo,-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+.sheet pre{font-family:Archivo,-apple-system,system-ui,sans-serif}
+h2,.hello{font-family:Anton,Archivo,sans-serif;font-weight:400;letter-spacing:.2px;line-height:1.12}
+h2{font-size:32px}.hello{font-size:31px}.hello small{font-family:Archivo,sans-serif;margin-top:5px}
+.today .big,.net b{font-weight:800;letter-spacing:-.8px}
+.today{background:radial-gradient(110% 130% at 100% 0%,#4a3208 0%,#17130c 48%,#0b0a09 100%)}
+.today .tl{color:#c9c3b8}.today .sm{color:#ddd8ce}
+.today button{background:var(--amber);color:#17130c;font-weight:800;min-height:52px;border-radius:14px}
+.lbl,.month{font-size:13.5px;font-weight:700;letter-spacing:0;text-transform:none}.month b{text-transform:none;font-weight:700}
+.net span{font-size:13px}.kpi span,.kpi2 span,.wg span,.wg em,.scan small,.hd .s{font-size:13px}
+.wg b,.kpi2 b{font-weight:800}
+.top .themeBtn,.top .sync{min-height:44px;min-width:44px;border-radius:14px}.top{gap:7px}.top .langBtn{font-weight:800}
+.langTop button,.pw button{min-height:44px;min-width:44px}
+.seg{border-radius:13px;padding:3px}.seg button{min-height:44px;border-radius:10px}
+.tabs button,.tabs .in button{height:60px;font-size:12px;font-weight:600;position:relative}
+.tabs button[aria-selected=true]{font-weight:800}
+.tabs button[aria-selected=true]::before{content:"";position:absolute;top:0;left:50%;width:30px;height:3px;margin-left:-15px;border-radius:0 0 4px 4px;background:var(--amber)}
+.bar{bottom:calc(60px + env(safe-area-inset-bottom))}
+.bt>*{min-height:48px}.wa,.acts .wa{background:#0e7a3c;color:#fff}
+.tag{font-size:12px}.shb .sg{color:#fff;background:#d70015}
+.chips button,.cats button,.kchips button{min-height:40px;padding:8px 14px}
+.authBtn{background:var(--amber);color:#17130c;font-weight:800}.authFoot{color:#a3a3ad}
+.auth input::placeholder{color:#a3a3ad}input::placeholder,textarea::placeholder{color:var(--mute);opacity:1}
+.icn{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.12em}
+.day .icn{color:var(--amberT);margin-left:3px}
+@media print{#printArea{font-family:"Courier New",monospace}}

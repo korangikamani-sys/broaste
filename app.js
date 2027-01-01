@@ -1,6 +1,6 @@
 /* Broasté closing app — v6 (login + cloud sync + offline) */
 {
-const VER=24;
+const VER=25;
 const STOCK=false; /* Stock wapas lana ho to true. Data server par mehfooz hai */ /* version.txt ke barabar rakho */
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -266,7 +266,7 @@ function renderHome(){
  $('homeList').innerHTML=last.length?last.map(rowHtml).join(''):'<div class="empty">Abhi koi closing nahi.</div>';
 }
 function rowHtml(d){const v=calc(clean(dataOf(d))),c=C.closings[d]||{};
- return `<button class="row day chev" data-open="${d}"><span class="t"><span class="dt">${fmtDate(d)}${c.locked?' 🔒':''}${OUT[d]?' <span class="tag">upload baqi</span>':''}</span><span class="s">${wd(d)} · Sale ${n(v.gross)}${(clean(dataOf(d)).by||c.updated_by)?' · '+esc(clean(dataOf(d)).by||c.updated_by):''}</span></span><b class="${v.net<0?'neg':''}">${n(v.net)}</b></button>`}
+ return `<button class="row day chev" data-open="${d}"><span class="t"><span class="dt">${fmtDate(d)}${c.locked?' <svg class="icn" viewBox="0 0 24 24" role="img" aria-label="Lock"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>':''}${OUT[d]?' <span class="tag">upload baqi</span>':''}</span><span class="s">${wd(d)} · Sale ${n(v.gross)}${(clean(dataOf(d)).by||c.updated_by)?' · '+esc(clean(dataOf(d)).by||c.updated_by):''}</span></span><b class="${v.net<0?'neg':''}">${n(v.net)}</b></button>`}
 
 /* ---------- CLOSING ---------- */
 let CUR=null,S=blank(),PREV={},PREVD=null;
